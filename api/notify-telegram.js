@@ -65,8 +65,50 @@ export default async function handler(req, res) {
     if (!botToken || !chatId) {
       return res.status(400).json({ 
         success: false, 
-        error: 'Telegram Bot Token or Chat ID is missing. Please configure them in the Admin Panel or environment variables.' 
+        error: 'Telegram Bot Token or Chat ID is missing. Please configure them in the Admin Panel (Settings -> Gateways & WhatsApp) or provide them.' 
       });
+    }
+
+    // Server-side fallback: ensure order is securely saved in Firestore
+    if (order && order.orderId) {
+      try {
+        const fields = {};
+        for (const [k, v] of Object.entries(order)) {
+          if (typeof v === 'string') fields[k] = { stringValue: v };
+          else if (typeof v === 'number') fields[k] = { integerValue: String(v) };
+          else if (typeof v === 'boolean') fields[k] = { booleanValue: v };
+        }
+        if (order.customer && typeof order.customer === 'object') {
+          const custFields = {};
+          for (const [ck, cv] of Object.entries(order.customer)) {
+            custFields[ck] = { stringValue: String(cv || '') };
+          }
+          fields.customer = { mapValue: { fields: custFields } };
+        }
+        if (Array.isArray(order.items)) {
+          fields.items = {
+            arrayValue: {
+              values: order.items.map(it => {
+                const itFields = {};
+                for (const [ik, iv] of Object.entries(it)) {
+                  if (typeof iv === 'string') itFields[ik] = { stringValue: iv };
+                  else if (typeof iv === 'number') itFields[ik] = { integerValue: String(iv) };
+                }
+                return { mapValue: { fields: itFields } };
+              })
+            }
+          };
+        }
+        fields.timestamp = { integerValue: String(Date.now()) };
+        fields.syncedAt = { stringValue: new Date().toISOString() };
+        fetch(`https://firestore.googleapis.com/v1/projects/dizozet-store/databases/(default)/documents/orders/${encodeURIComponent(order.orderId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fields })
+        }).catch(err => console.warn('Server-side Firestore sync notice:', err));
+      } catch (saveErr) {
+        console.warn('Server-side order save error in notify-telegram:', saveErr);
+      }
     }
 
     let messageText = '';

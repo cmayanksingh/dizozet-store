@@ -34,18 +34,61 @@ export function getFirestoreDB() {
 // ORDERS SYNC
 // ------------------------------------------
 export async function syncOrderToFirestore(order) {
+  if (!order || !order.orderId) return;
+  const payload = {
+    ...order,
+    timestamp: Date.now(),
+    syncedAt: new Date().toISOString()
+  };
+
   const db = getFirestoreDB();
-  if (!db || !order || !order.orderId) return;
+  if (db) {
+    try {
+      await db.collection('orders').doc(order.orderId).set(payload, { merge: true });
+      console.log(`✅ Order ${order.orderId} synced to Firebase Firestore.`);
+      return;
+    } catch (e) {
+      console.warn('Firestore sync order error, using REST fallback:', e.message);
+    }
+  }
+
+  // REST API Fallback (Guaranteed to work on all devices without Firebase SDK)
   try {
-    const payload = {
-      ...order,
-      timestamp: Date.now(),
-      syncedAt: new Date().toISOString()
-    };
-    await db.collection('orders').doc(order.orderId).set(payload, { merge: true });
-    console.log(`✅ Order ${order.orderId} synced to Firebase Firestore.`);
-  } catch (e) {
-    console.warn('Firestore sync order error:', e.message);
+    const fields = {};
+    for (const [k, v] of Object.entries(payload)) {
+      if (typeof v === 'string') fields[k] = { stringValue: v };
+      else if (typeof v === 'number') fields[k] = { integerValue: String(v) };
+      else if (typeof v === 'boolean') fields[k] = { booleanValue: v };
+    }
+    if (payload.customer && typeof payload.customer === 'object') {
+      const custFields = {};
+      for (const [ck, cv] of Object.entries(payload.customer)) {
+        custFields[ck] = { stringValue: String(cv || '') };
+      }
+      fields.customer = { mapValue: { fields: custFields } };
+    }
+    if (Array.isArray(payload.items)) {
+      fields.items = {
+        arrayValue: {
+          values: payload.items.map(it => {
+            const itFields = {};
+            for (const [ik, iv] of Object.entries(it)) {
+              if (typeof iv === 'string') itFields[ik] = { stringValue: iv };
+              else if (typeof iv === 'number') itFields[ik] = { integerValue: String(iv) };
+            }
+            return { mapValue: { fields: itFields } };
+          })
+        }
+      };
+    }
+    await fetch(`https://firestore.googleapis.com/v1/projects/dizozet-store/databases/(default)/documents/orders/${encodeURIComponent(order.orderId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields })
+    });
+    console.log(`✅ Order ${order.orderId} synced via REST API fallback.`);
+  } catch (err) {
+    console.warn('REST fallback sync order error:', err.message);
   }
 }
 

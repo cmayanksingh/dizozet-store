@@ -355,6 +355,13 @@ export const StoreProvider = ({ children }) => {
           }
           setStoreConfig(prev => {
             const merged = { ...prev, ...cloudSettings };
+            // Protect telegram credentials - don't overwrite local with empty cloud strings
+            if (!cloudSettings.telegramBotToken && prev.telegramBotToken) {
+              merged.telegramBotToken = prev.telegramBotToken;
+            }
+            if (!cloudSettings.telegramChatId && prev.telegramChatId) {
+              merged.telegramChatId = prev.telegramChatId;
+            }
             if (cloudSettings.telegramBotToken) {
               localStorage.setItem('digivault_telegram_bot_token', cloudSettings.telegramBotToken);
             }

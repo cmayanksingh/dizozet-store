@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   LayoutDashboard,
   ShoppingCart,
@@ -136,7 +136,29 @@ export default function AdminDashboard() {
   const [pwdError, setPwdError] = useState('');
 
   // Settings & Appearance Forms
-  const [settingsForm, setSettingsForm] = useState({ ...storeConfig });
+  const [settingsForm, setSettingsForm] = useState(() => {
+    const localToken = typeof window !== 'undefined' ? (localStorage.getItem('digivault_telegram_bot_token') || '') : '';
+    const localChatId = typeof window !== 'undefined' ? (localStorage.getItem('digivault_telegram_chat_id') || '') : '';
+    return {
+      ...storeConfig,
+      telegramBotToken: storeConfig.telegramBotToken || localToken || '',
+      telegramChatId: storeConfig.telegramChatId || localChatId || ''
+    };
+  });
+
+  // Sync settingsForm whenever storeConfig updates from Firestore
+  useEffect(() => {
+    if (storeConfig) {
+      const localToken = localStorage.getItem('digivault_telegram_bot_token') || '';
+      const localChatId = localStorage.getItem('digivault_telegram_chat_id') || '';
+      setSettingsForm(prev => ({
+        ...prev,
+        ...storeConfig,
+        telegramBotToken: storeConfig.telegramBotToken || localToken || prev.telegramBotToken || '',
+        telegramChatId: storeConfig.telegramChatId || localChatId || prev.telegramChatId || ''
+      }));
+    }
+  }, [storeConfig]);
   const [testingTelegram, setTestingTelegram] = useState(false);
   const [telegramTestStatus, setTelegramTestStatus] = useState('');
 
