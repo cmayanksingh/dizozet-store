@@ -21,8 +21,8 @@ export const initialStoreConfig = {
   announcementText: "⚡ FLASH SALE: FLAT 85% OFF TODAY | GET 222,000+ REELS ACCESS | USE CODE: DIZO85",
   isBannerActive: true,
   guaranteeText: "100% Genuine Quality • 24/7 WhatsApp Support: 7895768118 • Instant Google Drive Access",
-  telegramBotToken: "",
-  telegramChatId: "",
+  telegramBotToken: "9053681658:AAHS3b9nluSToqtYeKVjoOv_suDbgdrg4PI",
+  telegramChatId: "8920791434",
   isTelegramNotificationActive: true
 };
 
