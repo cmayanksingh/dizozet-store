@@ -185,8 +185,20 @@ export const StoreProvider = ({ children }) => {
       const savedChatId = localStorage.getItem('digivault_telegram_chat_id');
       if (saved) {
         const parsed = JSON.parse(saved);
+        if (!parsed.storeName || parsed.storeName.includes('Pulse') || parsed.storeName === 'Dizo Pulse') {
+          parsed.storeName = 'Dizozet';
+        }
+        if (!parsed.storeTagline || parsed.storeTagline.includes('Subscriptions')) {
+          parsed.storeTagline = 'Premium Digital Products & Reels Vault';
+        }
         if (!parsed.supportEmail || parsed.supportEmail.includes('@dizozet.shop') || parsed.supportEmail.includes('dizopulse')) {
           parsed.supportEmail = 'dizozet.org@gmail.com';
+        }
+        if (!parsed.upiId || parsed.upiId.includes('dizopulse')) {
+          parsed.upiId = '7895768118@ptsbi';
+        }
+        if (!parsed.whatsappLink || parsed.whatsappLink.includes('Dizo%20Pulse')) {
+          parsed.whatsappLink = 'https://wa.me/917895768118?text=Hi%20Dizozet%2C%20I%20want%20to%20order%20reels%20bundles';
         }
         if (savedToken && !parsed.telegramBotToken) parsed.telegramBotToken = savedToken;
         if (savedChatId && !parsed.telegramChatId) parsed.telegramChatId = savedChatId;
@@ -355,6 +367,21 @@ export const StoreProvider = ({ children }) => {
           }
           setStoreConfig(prev => {
             const merged = { ...prev, ...cloudSettings };
+            if (!merged.storeName || merged.storeName.includes('Pulse') || merged.storeName === 'Dizo Pulse') {
+              merged.storeName = 'Dizozet';
+            }
+            if (!merged.storeTagline || merged.storeTagline.includes('Subscriptions')) {
+              merged.storeTagline = 'Premium Digital Products & Reels Vault';
+            }
+            if (!merged.supportEmail || merged.supportEmail.includes('dizopulse')) {
+              merged.supportEmail = 'dizozet.org@gmail.com';
+            }
+            if (!merged.upiId || merged.upiId.includes('dizopulse')) {
+              merged.upiId = '7895768118@ptsbi';
+            }
+            if (!merged.whatsappLink || merged.whatsappLink.includes('Dizo%20Pulse')) {
+              merged.whatsappLink = 'https://wa.me/917895768118?text=Hi%20Dizozet%2C%20I%20want%20to%20order%20reels%20bundles';
+            }
             // Protect telegram credentials - don't overwrite local with empty cloud strings
             if (!cloudSettings.telegramBotToken && prev.telegramBotToken) {
               merged.telegramBotToken = prev.telegramBotToken;

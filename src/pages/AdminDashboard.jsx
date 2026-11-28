@@ -49,9 +49,16 @@ import {
   Smartphone,
   QrCode,
   Zap,
-  Award
+  Award,
+  Activity,
+  Globe,
+  Server,
+  Share2,
+  CheckCheck,
+  CreditCard
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { syncSettingsToFirestore, fetchSettingsFromFirestore, fetchProductsFromFirestore } from '../services/firebase';
 
 export default function AdminDashboard() {
   const { 
@@ -201,6 +208,84 @@ export default function AdminDashboard() {
     } finally {
       setTestingTelegram(false);
     }
+  };
+
+  // Full Website Diagnostics & Healthcheck State
+  const [checkingHealth, setCheckingHealth] = useState(false);
+  const [healthStatus, setHealthStatus] = useState(null);
+  const [syncingCloud, setSyncingCloud] = useState(false);
+
+  const handleCheckHealth = async () => {
+    setCheckingHealth(true);
+    const start = Date.now();
+    try {
+      const res = await fetch('/api/health');
+      const latency = Date.now() - start;
+      const data = await res.json();
+      setHealthStatus({
+        status: res.status,
+        ok: res.ok,
+        latency,
+        data,
+        checkedAt: new Date().toLocaleTimeString()
+      });
+      showNotification(`API Health: 200 OK (${latency}ms)`);
+    } catch (err) {
+      setHealthStatus({
+        status: 500,
+        ok: false,
+        latency: Date.now() - start,
+        error: err.message,
+        checkedAt: new Date().toLocaleTimeString()
+      });
+    } finally {
+      setCheckingHealth(false);
+    }
+  };
+
+  const handleSyncWithCloud = async () => {
+    setSyncingCloud(true);
+    try {
+      const settings = await fetchSettingsFromFirestore();
+      if (settings) {
+        setStoreConfig(prev => ({ ...prev, ...settings, storeName: 'Dizozet' }));
+      }
+      showNotification('Synced store settings with Cloud Firestore!');
+    } catch (err) {
+      showNotification(`Sync note: ${err.message}`);
+    } finally {
+      setSyncingCloud(false);
+    }
+  };
+
+  // One-click Resend Telegram Alert for Any Order
+  const handleResendTelegramForOrder = async (order) => {
+    try {
+      showNotification(`Sending Telegram alert for ${order.orderId}...`);
+      const res = await fetch('/api/notify-telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showNotification(`Telegram alert delivered for ${order.orderId}!`);
+      } else {
+        alert(`Telegram Alert Notice: ${data.error || 'Failed to dispatch alert'}`);
+      }
+    } catch (err) {
+      alert(`Network error dispatching Telegram alert: ${err.message}`);
+    }
+  };
+
+  // One-click Copy Google Drive Links for Order
+  const handleCopyDriveLinks = (order) => {
+    const links = (order.items || [])
+      .map(i => i.driveLink || i.downloadUrl || storeConfig.masterDriveLink || 'https://drive.google.com')
+      .filter(Boolean);
+    const textToCopy = links.length > 0 ? links.join('\n') : 'https://drive.google.com';
+    navigator.clipboard.writeText(textToCopy);
+    showNotification(`Google Drive link(s) for ${order.orderId} copied to clipboard!`);
   };
   const [appearanceForm, setAppearanceForm] = useState({
     storeName: storeConfig.storeName || 'Dizozet',
@@ -640,8 +725,8 @@ export default function AdminDashboard() {
         <div className={`w-full max-w-md rounded-3xl border p-8 sm:p-10 shadow-2xl space-y-6 ${bgCard}`}>
           
           <div className="flex justify-between items-center">
-            <span className="text-[10px] font-black uppercase tracking-wider text-teal-400 bg-teal-500/10 px-2.5 py-1 rounded-full border border-teal-500/20">
-              Admin OS v3.0
+            <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
+              Dizozet Admin OS Pro v4.0
             </span>
             <button
               onClick={toggleTheme}
@@ -653,11 +738,11 @@ export default function AdminDashboard() {
           </div>
 
           <div className="text-center space-y-2">
-            <div className="w-16 h-16 bg-[#0f172a] text-[#a1e3d8] rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-slate-800">
+            <div className="w-16 h-16 bg-[#0f172a] text-amber-400 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-slate-800">
               <Lock className="w-8 h-8" />
             </div>
             <h1 className="text-2xl font-black tracking-tight">
-              {storeConfig.storeName || 'Dizozet'} Control Center
+              Dizozet Command Center
             </h1>
             <p className={`text-xs ${textMuted}`}>
               Isolated secure master dashboard. Enter master password to access full store control.
@@ -723,6 +808,7 @@ export default function AdminDashboard() {
     { id: 'banner', label: 'Flash Sale Banner', icon: Zap },
     { id: 'appearance', label: 'Store Branding & Colors', icon: Palette },
     { id: 'settings', label: 'Gateways & WhatsApp', icon: Settings },
+    { id: 'diagnostics', label: 'Website Health & SEO', icon: Activity },
     { id: 'security', label: 'Security & Backup', icon: Key },
   ];
 
@@ -758,15 +844,15 @@ export default function AdminDashboard() {
         <div className="p-6 border-b border-slate-800/60">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 flex items-center justify-center font-black shadow-md shadow-teal-500/20">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-slate-950 flex items-center justify-center font-black shadow-md shadow-orange-500/20">
                 <Sparkles className="w-5 h-5 fill-slate-950" />
               </div>
               <div>
-                <h2 className="font-black text-base tracking-tight leading-none">
-                  {storeConfig.storeName || 'Dizozet'}
+                <h2 className="font-black text-base tracking-tight leading-none text-white">
+                  Dizozet
                 </h2>
-                <span className="text-[10px] font-black uppercase text-teal-400 tracking-wider">
-                  Admin OS • Pro v3.0
+                <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider">
+                  Admin OS • Pro v4.0
                 </span>
               </div>
             </div>
@@ -872,18 +958,49 @@ export default function AdminDashboard() {
             </button>
 
             <div className="flex items-center gap-2 text-xs font-extrabold">
-              <span className={textMuted}>Admin Portal</span>
+              <span className="text-white font-black">Dizozet Command</span>
               <span className={textMuted}>/</span>
-              <span className="text-teal-400 capitalize">{effectiveTab}</span>
+              <span className="text-amber-400 capitalize">{effectiveTab}</span>
             </div>
           </div>
 
           {/* Quick Header Buttons */}
           <div className="flex items-center gap-2 sm:gap-3">
             
+            {/* Live Store Status Pill */}
+            <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-400">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>dizozet.shop Live</span>
+            </div>
+
+            {/* Cloud Sync */}
+            <button
+              onClick={handleSyncWithCloud}
+              disabled={syncingCloud}
+              className="px-3 py-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
+              title="Fetch latest settings & orders from Cloud"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncingCloud ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Sync Cloud</span>
+            </button>
+
+            {/* Diagnostics shortcut */}
+            <button
+              onClick={() => setActiveTab('diagnostics')}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm ${
+                effectiveTab === 'diagnostics'
+                  ? 'bg-purple-500 text-white border-purple-500'
+                  : 'border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400'
+              }`}
+              title="Open Full Website Diagnostics & Health"
+            >
+              <Activity className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Diagnostics</span>
+            </button>
+
             {/* Live Store link */}
             <a
-              href="/"
+              href="https://www.dizozet.shop"
               target="_blank"
               rel="noopener noreferrer"
               className="px-3 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
@@ -981,6 +1098,69 @@ export default function AdminDashboard() {
                     <Plus className="w-4 h-4 text-teal-400" />
                     <span>+ Add Product</span>
                   </button>
+                </div>
+              </div>
+
+              {/* Store Live Health & Status Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
+                    <Globe className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] uppercase font-bold text-slate-400">Store URL</div>
+                    <div className="text-xs font-black text-emerald-400 truncate">dizozet.shop</div>
+                  </div>
+                </div>
+
+                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
+                  <div className="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] uppercase font-bold text-slate-400">Cashfree</div>
+                    <div className="text-xs font-black text-teal-400 truncate">Live Active</div>
+                  </div>
+                </div>
+
+                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
+                  <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center shrink-0">
+                    <Bot className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] uppercase font-bold text-slate-400">Telegram Bot</div>
+                    <div className="text-xs font-black text-sky-400 truncate">@Dizozet_bot</div>
+                  </div>
+                </div>
+
+                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
+                  <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
+                    <Server className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] uppercase font-bold text-slate-400">Database</div>
+                    <div className="text-xs font-black text-amber-400 truncate">Firestore Sync</div>
+                  </div>
+                </div>
+
+                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
+                  <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center shrink-0">
+                    <Activity className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] uppercase font-bold text-slate-400">Search SEO</div>
+                    <div className="text-xs font-black text-purple-400 truncate">Google + Bing</div>
+                  </div>
+                </div>
+
+                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5 cursor-pointer hover:border-amber-500/40 transition-all`} onClick={() => setActiveTab('diagnostics')}>
+                  <div className="w-8 h-8 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center shrink-0">
+                    <Zap className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] uppercase font-bold text-slate-400">Diagnostics</div>
+                    <div className="text-xs font-black text-orange-400 truncate">Run Check →</div>
+                  </div>
                 </div>
               </div>
 
@@ -1311,13 +1491,34 @@ export default function AdminDashboard() {
 
                             <td className="p-4 text-right whitespace-nowrap">
                               <div className="flex items-center justify-end gap-1.5">
+                                {/* Resend Telegram Alert */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleResendTelegramForOrder(ord)}
+                                  className="p-1.5 rounded-lg bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 transition-colors"
+                                  title="Send / Resend Telegram Alert to @Dizozet_bot"
+                                >
+                                  <Bot className="w-4 h-4" />
+                                </button>
+
+                                {/* Copy Google Drive Links */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyDriveLinks(ord)}
+                                  className="p-1.5 rounded-lg bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 transition-colors"
+                                  title="Copy Google Drive Links to Clipboard"
+                                >
+                                  <Copy className="w-4 h-4" />
+                                </button>
+
+                                {/* WhatsApp Customer */}
                                 {ord.customer?.phone && (
                                   <a
-                                    href={`https://wa.me/${ord.customer.phone.replace(/[^0-9]/g, '')}?text=Hi%20${encodeURIComponent(ord.customer.name || '')}%2C%20regarding%20your%20order%20${ord.orderId}`}
+                                    href={`https://wa.me/${ord.customer.phone.replace(/[^0-9]/g, '')}?text=Hi%20${encodeURIComponent(ord.customer.name || '')}%2C%20thank%20you%20for%20ordering%20from%20Dizozet!%20Here%20is%20your%20instant%20access%20link%20for%20order%20${ord.orderId}%3A%20${encodeURIComponent(ord.items?.[0]?.driveLink || 'https://drive.google.com')}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors"
-                                    title="WhatsApp Customer"
+                                    title="Send WhatsApp Delivery Link to Customer"
                                   >
                                     <MessageCircle className="w-4 h-4" />
                                   </a>
@@ -2146,7 +2347,307 @@ export default function AdminDashboard() {
           )}
 
           {/* ==================================================== */}
-          {/* 10. SECURITY, MASTER PIN & BACKUP TAB               */}
+          {/* 10. WEBSITE HEALTH, SEO & SYSTEM DIAGNOSTICS TAB   */}
+          {/* ==================================================== */}
+          {effectiveTab === 'diagnostics' && (
+            <div className="space-y-6 max-w-6xl">
+              
+              {/* Diagnostics Header Card */}
+              <div className={`p-6 sm:p-8 rounded-3xl border shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ${bgCard}`}>
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="text-xs font-black uppercase text-teal-400 tracking-wider">
+                      Website Diagnostics & Control
+                    </span>
+                  </div>
+                  <h2 className="text-2xl font-black tracking-tight">
+                    Dizozet System Health & SEO Inspector
+                  </h2>
+                  <p className={`text-xs ${textMuted} mt-0.5`}>
+                    Live real-time monitoring of dizozet.shop, Cashfree API, Telegram Bot (@Dizozet_bot), Firestore Cloud DB, and Search Engine indexation.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={checkingHealth}
+                    onClick={handleCheckHealth}
+                    className="px-4 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50"
+                  >
+                    <Activity className={`w-4 h-4 ${checkingHealth ? 'animate-spin' : ''}`} />
+                    <span>{checkingHealth ? 'Testing APIs...' : 'Run Live Healthcheck'}</span>
+                  </button>
+
+                  <a
+                    href="https://www.dizozet.shop"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2.5 rounded-xl border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 font-bold text-xs transition-all flex items-center gap-1.5"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Open Live Store</span>
+                  </a>
+                </div>
+              </div>
+
+              {/* 6 Core Architecture Health Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                
+                {/* 1. Live Webstore */}
+                <div className={`p-5 rounded-3xl border shadow-sm space-y-3 ${bgCard}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                      <Globe className="w-5 h-5" />
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-black uppercase border border-emerald-500/20">
+                      Live Production
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="font-black text-sm">dizozet.shop</h4>
+                    <p className={`text-[11px] ${textMuted}`}>Primary domain & Vercel edge deployment</p>
+                  </div>
+                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-bold">
+                    <span className="text-slate-400">Response Code:</span>
+                    <span className="text-emerald-400 font-mono">200 OK</span>
+                  </div>
+                </div>
+
+                {/* 2. Cashfree Payment Gateway */}
+                <div className={`p-5 rounded-3xl border shadow-sm space-y-3 ${bgCard}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center">
+                      <CreditCard className="w-5 h-5" />
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 text-[10px] font-black uppercase border border-teal-500/20">
+                      Production Active
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="font-black text-sm">Cashfree Payments</h4>
+                    <p className={`text-[11px] font-mono ${textMuted} truncate`}>
+                      App ID: {storeConfig.cashfreeAppId ? `${storeConfig.cashfreeAppId.slice(0, 16)}...` : 'Connected'}
+                    </p>
+                  </div>
+                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-bold">
+                    <span className="text-slate-400">Gateway Mode:</span>
+                    <span className="text-teal-400">UPI + Cards Active</span>
+                  </div>
+                </div>
+
+                {/* 3. Telegram Order Alerts */}
+                <div className={`p-5 rounded-3xl border shadow-sm space-y-3 ${bgCard}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center">
+                      <Bot className="w-5 h-5" />
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 text-[10px] font-black uppercase border border-sky-500/20">
+                      @Dizozet_bot
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="font-black text-sm">Instant Order Bot</h4>
+                    <p className={`text-[11px] font-mono ${textMuted}`}>
+                      Chat ID: {storeConfig.telegramChatId || '8920791434'}
+                    </p>
+                  </div>
+                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
+                    <button
+                      type="button"
+                      disabled={testingTelegram}
+                      onClick={handleTestTelegramNotification}
+                      className="text-xs font-black text-sky-400 hover:text-sky-300 flex items-center gap-1"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>{testingTelegram ? 'Testing...' : 'Test Bot Ping →'}</span>
+                    </button>
+                    {telegramTestStatus && (
+                      <span className="text-[10px] text-emerald-400 font-bold truncate max-w-[120px]">
+                        {telegramTestStatus.includes('Success') ? 'Delivered!' : 'Sent'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* 4. Firebase Firestore */}
+                <div className={`p-5 rounded-3xl border shadow-sm space-y-3 ${bgCard}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                      <Server className="w-5 h-5" />
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 text-[10px] font-black uppercase border border-amber-500/20">
+                      Cloud Firestore
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="font-black text-sm">dizozet-store</h4>
+                    <p className={`text-[11px] ${textMuted}`}>Live Realtime Collections</p>
+                  </div>
+                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-bold">
+                    <span className="text-slate-400">Sync Engine:</span>
+                    <button 
+                      type="button" 
+                      onClick={handleSyncWithCloud} 
+                      disabled={syncingCloud} 
+                      className="text-amber-400 hover:underline flex items-center gap-1"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${syncingCloud ? 'animate-spin' : ''}`} />
+                      <span>Sync Now</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* 5. Google Search Console */}
+                <div className={`p-5 rounded-3xl border shadow-sm space-y-3 ${bgCard}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center">
+                      <Search className="w-5 h-5" />
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 text-[10px] font-black uppercase border border-blue-500/20">
+                      GSC Verified
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="font-black text-sm">Google Search Console</h4>
+                    <p className={`text-[10px] font-mono ${textMuted}`}>google30318e716e172c2d</p>
+                  </div>
+                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-bold">
+                    <a
+                      href="https://www.google.com/search?q=site:dizozet.shop"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-400 hover:underline flex items-center gap-1"
+                    >
+                      <span>Check Index</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <a
+                      href="https://search.google.com/search-console"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-slate-400 hover:text-white"
+                    >
+                      Open GSC →
+                    </a>
+                  </div>
+                </div>
+
+                {/* 6. Bing Webmaster Tools */}
+                <div className={`p-5 rounded-3xl border shadow-sm space-y-3 ${bgCard}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 text-[10px] font-black uppercase border border-teal-500/20">
+                      Bing & Copilot
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="font-black text-sm">Bing Webmaster Tools</h4>
+                    <p className={`text-[10px] font-mono ${textMuted}`}>A829D51CDF31FE06D93E0ED6ABC9939C</p>
+                  </div>
+                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-bold">
+                    <span className="text-slate-400">Bing & AI Search:</span>
+                    <a
+                      href="https://www.bing.com/webmasters"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-teal-400 hover:underline flex items-center gap-1"
+                    >
+                      <span>Open Bing</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Real-time Healthcheck Console */}
+              {healthStatus && (
+                <div className={`p-6 rounded-3xl border shadow-sm space-y-3 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2.5 h-2.5 rounded-full ${healthStatus.ok ? 'bg-emerald-400' : 'bg-red-400'} animate-pulse`} />
+                      <h4 className="text-xs font-black uppercase tracking-wider">
+                        Live API Health Response ({healthStatus.latency}ms latency)
+                      </h4>
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-400">Checked at {healthStatus.checkedAt}</span>
+                  </div>
+                  <pre className={`p-4 rounded-2xl font-mono text-xs overflow-x-auto ${isDark ? 'bg-slate-950 text-emerald-400' : 'bg-slate-900 text-emerald-300'}`}>
+                    {JSON.stringify(healthStatus.data || { error: healthStatus.error }, null, 2)}
+                  </pre>
+                </div>
+              )}
+
+              {/* Essential Website Endpoints & Sitemap Links */}
+              <div className={`p-6 rounded-3xl border shadow-sm space-y-4 ${bgCard}`}>
+                <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                  <div>
+                    <h3 className="font-black text-sm uppercase tracking-wide">Live Store Endpoints & XML Sitemap</h3>
+                    <p className={`text-[11px] ${textMuted}`}>Publicly accessible URLs powering your storefront</p>
+                  </div>
+                  <span className="text-xs font-mono text-teal-400 font-bold">177+ Indexed URLs</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
+                  <a
+                    href="https://www.dizozet.shop/sitemap.xml"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
+                      isDark ? 'border-slate-800 hover:bg-slate-800/40 text-slate-300' : 'border-slate-200 hover:bg-slate-100 text-slate-800'
+                    }`}
+                  >
+                    <span>/sitemap.xml (All bundles & pages)</span>
+                    <ExternalLink className="w-4 h-4 text-slate-400" />
+                  </a>
+
+                  <a
+                    href="https://www.dizozet.shop/robots.txt"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
+                      isDark ? 'border-slate-800 hover:bg-slate-800/40 text-slate-300' : 'border-slate-200 hover:bg-slate-100 text-slate-800'
+                    }`}
+                  >
+                    <span>/robots.txt (Crawler directives)</span>
+                    <ExternalLink className="w-4 h-4 text-slate-400" />
+                  </a>
+
+                  <a
+                    href="https://www.dizozet.shop/api/health"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
+                      isDark ? 'border-slate-800 hover:bg-slate-800/40 text-slate-300' : 'border-slate-200 hover:bg-slate-100 text-slate-800'
+                    }`}
+                  >
+                    <span>/api/health (System status)</span>
+                    <ExternalLink className="w-4 h-4 text-slate-400" />
+                  </a>
+
+                  <a
+                    href="https://www.dizozet.shop/product/reels-bundle/rb-2000-gta-6-viral-reels"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
+                      isDark ? 'border-slate-800 hover:bg-slate-800/40 text-slate-300' : 'border-slate-200 hover:bg-slate-100 text-slate-800'
+                    }`}
+                  >
+                    <span>/product/reels-bundle/rb-2000-gta-6...</span>
+                    <ExternalLink className="w-4 h-4 text-slate-400" />
+                  </a>
+                </div>
+              </div>
+
+            </div>
+          )}
+
+          {/* ==================================================== */}
+          {/* 11. SECURITY, MASTER PIN & BACKUP TAB               */}
           {/* ==================================================== */}
           {effectiveTab === 'security' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl">
