@@ -55,7 +55,13 @@ import {
   Server,
   Share2,
   CheckCheck,
-  CreditCard
+  CreditCard,
+  Target,
+  Calendar,
+  Folder,
+  FolderCheck,
+  CheckSquare,
+  Square
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { syncSettingsToFirestore, fetchSettingsFromFirestore, fetchProductsFromFirestore } from '../services/firebase';
@@ -280,12 +286,18 @@ export default function AdminDashboard() {
 
   // One-click Copy Google Drive Links for Order
   const handleCopyDriveLinks = (order) => {
-    const links = (order.items || [])
-      .map(i => i.driveLink || i.downloadUrl || storeConfig.masterDriveLink || 'https://drive.google.com')
-      .filter(Boolean);
-    const textToCopy = links.length > 0 ? links.join('\n') : 'https://drive.google.com';
+    const lines = [];
+    (order.items || []).forEach(i => {
+      lines.push(`📦 Bundle: ${i.title}`);
+      const primary = i.googleDriveLink || i.downloadUrl || storeConfig.masterDriveLink || 'https://drive.google.com';
+      lines.push(`  📂 Primary Drive: ${primary}`);
+      if (i.backupDriveLink) lines.push(`  🗂️ Backup Folder: ${i.backupDriveLink}`);
+      if (i.bonusAudioLink) lines.push(`  🎵 Bonus Audio: ${i.bonusAudioLink}`);
+      if (i.canvaTemplatesLink) lines.push(`  🎨 Canva Templates: ${i.canvaTemplatesLink}`);
+    });
+    const textToCopy = lines.length > 0 ? lines.join('\n') : (storeConfig.masterDriveLink || 'https://drive.google.com');
     navigator.clipboard.writeText(textToCopy);
-    showNotification(`Google Drive link(s) for ${order.orderId} copied to clipboard!`);
+    showNotification(`Download folder & backup links for ${order.orderId} copied!`);
   };
   const [appearanceForm, setAppearanceForm] = useState({
     storeName: storeConfig.storeName || 'Dizozet',
@@ -324,6 +336,19 @@ export default function AdminDashboard() {
     personalPrice: 99,
     resellerPrice: 199,
     googleDriveLink: 'https://drive.google.com',
+    backupDriveLink: '',
+    bonusAudioLink: '',
+    canvaTemplatesLink: '',
+    fileSize: '45 GB+',
+    resolution: '4K Ultra HD (9:16)',
+    videoFormat: 'MP4 (No Watermark)',
+    bonusFeatures: [
+      '100% Watermark Free (Direct Post)',
+      'Trending Audio & Beats Synced',
+      'Viral Hooks & Captions Bank PDF',
+      'Full Resell Rights (MRR License)',
+      'Lifetime Cloud Access & Auto Updates'
+    ],
     price: 99,
     regularPrice: 499,
     format: 'MP4 / 1080P Full HD (9:16)',
@@ -368,6 +393,138 @@ export default function AdminDashboard() {
     setSuccessToast(msg);
     setTimeout(() => setSuccessToast(''), 3000);
   };
+
+  // ----------------------------------------------------
+  // MONTHLY REVENUE TARGET & MONTHLY PRODUCT BREAKDOWN
+  // ----------------------------------------------------
+  const [isEditingTarget, setIsEditingTarget] = useState(false);
+  const [targetInputVal, setTargetInputVal] = useState(() => storeConfig.monthlyTarget || 50000);
+  const [selectedMonthFilter, setSelectedMonthFilter] = useState('current'); // 'current', 'all', or 'YYYY-MM'
+
+  const handleSaveMonthlyTarget = (e) => {
+    e.preventDefault();
+    const val = Number(targetInputVal) || 50000;
+    const updated = { ...storeConfig, monthlyTarget: val };
+    setStoreConfig(updated);
+    try {
+      localStorage.setItem('digivault_monthly_target', String(val));
+    } catch {}
+    syncSettingsToFirestore({ monthlyTarget: val });
+    setIsEditingTarget(false);
+    showNotification(`Updated monthly target to ${storeConfig.currencySymbol || '₹'}${val.toLocaleString()}!`);
+  };
+
+  // Group all orders by month & calculate product-wise metrics
+  const monthlyAnalyticsData = useMemo(() => {
+    const map = new Map();
+    
+    orders.forEach(ord => {
+      const d = new Date(ord.date || Date.now());
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const key = `${yyyy}-${mm}`;
+      const label = d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label,
+          totalRevenue: 0,
+          ordersCount: 0,
+          paidOrdersCount: 0,
+          productsMap: new Map()
+        });
+      }
+
+      const mData = map.get(key);
+      mData.ordersCount += 1;
+      const isPaid = ord.paymentStatus === 'Paid' || ord.orderStatus === 'Delivered';
+      if (isPaid) {
+        mData.paidOrdersCount += 1;
+        mData.totalRevenue += Number(ord.total || 0);
+      }
+
+      (ord.items || []).forEach(item => {
+        const prodId = item.productId || item.id || item.title;
+        if (!mData.productsMap.has(prodId)) {
+          mData.productsMap.set(prodId, {
+            id: prodId,
+            title: item.title,
+            type: item.type || 'reels-bundle',
+            unitsSold: 0,
+            revenue: 0,
+            thumbnail: item.thumbnail || (item.type === 'digital-product' ? '' : 'https://media-cdn.cosmofeed.com/chat/Neon-4000--Cartoon-Video-Bundle-2026-10-10-03-03-49.png?w=1200&q=75')
+          });
+        }
+        const prod = mData.productsMap.get(prodId);
+        const qty = Number(item.quantity) || 1;
+        const price = Number(item.price) || 0;
+        prod.unitsSold += qty;
+        if (isPaid) {
+          prod.revenue += (price * qty);
+        }
+      });
+    });
+
+    return Array.from(map.values()).sort((a, b) => b.key.localeCompare(a.key));
+  }, [orders]);
+
+  const now = new Date();
+  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const currentMonthData = monthlyAnalyticsData.find(m => m.key === currentMonthKey) || {
+    key: currentMonthKey,
+    label: now.toLocaleString('en-US', { month: 'long', year: 'numeric' }),
+    totalRevenue: orders.filter(o => o.date && o.date.startsWith(currentMonthKey) && (o.paymentStatus === 'Paid' || o.orderStatus === 'Delivered')).reduce((s, o) => s + (o.total || 0), 0),
+    ordersCount: orders.filter(o => o.date && o.date.startsWith(currentMonthKey)).length,
+    paidOrdersCount: orders.filter(o => o.date && o.date.startsWith(currentMonthKey) && (o.paymentStatus === 'Paid' || o.orderStatus === 'Delivered')).length,
+    productsMap: new Map()
+  };
+
+  const monthlyTargetAmount = Number(storeConfig.monthlyTarget) || 50000;
+  const currentMonthEarned = currentMonthData.totalRevenue;
+  const targetPercentAchieved = Math.min(100, Math.round((currentMonthEarned / monthlyTargetAmount) * 100));
+  const targetRemainingAmount = Math.max(0, monthlyTargetAmount - currentMonthEarned);
+  const daysInCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const daysLeftInMonth = Math.max(1, daysInCurrentMonth - now.getDate());
+  const dailyRunRateRequired = Math.round(targetRemainingAmount / daysLeftInMonth);
+
+  // Active month product breakdown
+  const activeMonthView = selectedMonthFilter === 'all'
+    ? null
+    : selectedMonthFilter === 'current'
+    ? currentMonthData
+    : monthlyAnalyticsData.find(m => m.key === selectedMonthFilter) || currentMonthData;
+
+  const activeMonthProductsList = useMemo(() => {
+    if (selectedMonthFilter === 'all') {
+      const allMap = new Map();
+      orders.forEach(ord => {
+        const isPaid = ord.paymentStatus === 'Paid' || ord.orderStatus === 'Delivered';
+        (ord.items || []).forEach(item => {
+          const prodId = item.productId || item.id || item.title;
+          if (!allMap.has(prodId)) {
+            allMap.set(prodId, {
+              id: prodId,
+              title: item.title,
+              type: item.type || 'reels-bundle',
+              unitsSold: 0,
+              revenue: 0,
+              thumbnail: item.thumbnail || (item.type === 'digital-product' ? '' : 'https://media-cdn.cosmofeed.com/chat/Neon-4000--Cartoon-Video-Bundle-2026-10-10-03-03-49.png?w=1200&q=75')
+            });
+          }
+          const p = allMap.get(prodId);
+          const qty = Number(item.quantity) || 1;
+          const price = Number(item.price) || 0;
+          p.unitsSold += qty;
+          if (isPaid) p.revenue += (price * qty);
+        });
+      });
+      return Array.from(allMap.values()).sort((a, b) => b.revenue - a.revenue);
+    } else {
+      if (!activeMonthView || !activeMonthView.productsMap) return [];
+      return Array.from(activeMonthView.productsMap.values()).sort((a, b) => b.revenue - a.revenue);
+    }
+  }, [selectedMonthFilter, activeMonthView, orders]);
 
   // ----------------------------------------------------
   // LOGIN SUBMIT
@@ -431,6 +588,17 @@ export default function AdminDashboard() {
     const digiItems = (o.items || []).filter(i => i.type === 'digital-product' || !i.type);
     return sum + digiItems.reduce((s, it) => s + (it.price * (it.quantity || 1)), 0);
   }, 0);
+
+  const activePeriodRevenue = selectedMonthFilter === 'all'
+    ? totalSalesRevenue
+    : (activeMonthView ? activeMonthView.totalRevenue : 0);
+
+  const activePeriodOrders = selectedMonthFilter === 'all'
+    ? orders.length
+    : (activeMonthView ? activeMonthView.ordersCount : 0);
+
+  const activePeriodUnits = activeMonthProductsList.reduce((sum, p) => sum + (p.unitsSold || 0), 0);
+  const topProductThisPeriod = activeMonthProductsList.length > 0 ? activeMonthProductsList[0] : null;
 
   // Export Sales Report CSV
   const handleExportSalesCSV = () => {
@@ -534,6 +702,19 @@ export default function AdminDashboard() {
       personalPrice: 99,
       resellerPrice: 199,
       googleDriveLink: 'https://drive.google.com',
+      backupDriveLink: '',
+      bonusAudioLink: '',
+      canvaTemplatesLink: '',
+      fileSize: '45 GB+',
+      resolution: '4K Ultra HD (9:16)',
+      videoFormat: 'MP4 (No Watermark)',
+      bonusFeatures: [
+        '100% Watermark Free (Direct Post)',
+        'Trending Audio & Beats Synced',
+        'Viral Hooks & Captions Bank PDF',
+        'Full Resell Rights (MRR License)',
+        'Lifetime Cloud Access & Auto Updates'
+      ],
       price: 99,
       regularPrice: 499,
       format: 'MP4 / 1080P Full HD (9:16)',
@@ -947,47 +1128,47 @@ export default function AdminDashboard() {
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
         
         {/* Top Navbar */}
-        <header className={`sticky top-0 z-30 h-16 border-b px-4 sm:px-8 flex items-center justify-between backdrop-blur-md ${bgTopbar}`}>
+        <header className={`sticky top-0 z-30 h-16 border-b px-3 sm:px-6 flex items-center justify-between backdrop-blur-md gap-3 overflow-hidden ${bgTopbar}`}>
           
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-xl text-slate-400 hover:text-white"
+              className="lg:hidden p-1.5 rounded-xl text-slate-400 hover:text-white shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2 text-xs font-extrabold">
-              <span className="text-white font-black">Dizozet Command</span>
+            <div className="flex items-center gap-1.5 text-xs font-black truncate">
+              <span className="text-white whitespace-nowrap">Dizozet</span>
               <span className={textMuted}>/</span>
-              <span className="text-amber-400 capitalize">{effectiveTab}</span>
+              <span className="text-amber-400 capitalize whitespace-nowrap">{effectiveTab}</span>
             </div>
           </div>
 
           {/* Quick Header Buttons */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             
             {/* Live Store Status Pill */}
-            <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-400">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>dizozet.shop Live</span>
+            <div className="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-400 shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span>dizozet.shop</span>
             </div>
 
             {/* Cloud Sync */}
             <button
               onClick={handleSyncWithCloud}
               disabled={syncingCloud}
-              className="px-3 py-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
+              className="px-2.5 py-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0"
               title="Fetch latest settings & orders from Cloud"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingCloud ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Sync Cloud</span>
+              <span className="hidden xl:inline">Sync</span>
             </button>
 
             {/* Diagnostics shortcut */}
             <button
               onClick={() => setActiveTab('diagnostics')}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm ${
+              className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0 ${
                 effectiveTab === 'diagnostics'
                   ? 'bg-purple-500 text-white border-purple-500'
                   : 'border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400'
@@ -995,7 +1176,7 @@ export default function AdminDashboard() {
               title="Open Full Website Diagnostics & Health"
             >
               <Activity className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Diagnostics</span>
+              <span className="hidden xl:inline">Health</span>
             </button>
 
             {/* Live Store link */}
@@ -1003,26 +1184,27 @@ export default function AdminDashboard() {
               href="https://www.dizozet.shop"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
+              className="px-2.5 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0"
+              title="Open Live Store"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">View Store</span>
+              <span className="hidden xl:inline">Store</span>
             </a>
 
             {/* CSV Sales Export */}
             <button
               onClick={handleExportSalesCSV}
-              className="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
+              className="px-2.5 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0"
               title="Download Sales Report CSV"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Export CSV</span>
+              <span className="hidden xl:inline">CSV</span>
             </button>
 
             {/* Brightness / Dark toggle */}
             <button
               onClick={toggleTheme}
-              className={`p-2 rounded-xl border transition-all ${
+              className={`p-2 rounded-xl border transition-all shrink-0 ${
                 isDark ? 'border-slate-800 bg-slate-900 text-amber-400 hover:bg-slate-800' : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
               title="Switch Dark / Light Theme"
@@ -1033,7 +1215,7 @@ export default function AdminDashboard() {
             {/* Backup JSON */}
             <button
               onClick={handleDownloadBackup}
-              className={`p-2 rounded-xl border transition-all ${
+              className={`p-2 rounded-xl border transition-all shrink-0 ${
                 isDark ? 'border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800' : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
               title="Export Full Store JSON Backup"
@@ -1044,7 +1226,7 @@ export default function AdminDashboard() {
             {/* Lock / Logout */}
             <button
               onClick={logoutAdmin}
-              className="px-3 py-1.5 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold transition-all flex items-center gap-1"
+              className="px-2.5 py-1.5 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold transition-all flex items-center gap-1 shrink-0"
               title="Lock Admin Session"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -1215,6 +1397,189 @@ export default function AdminDashboard() {
 
               </div>
 
+              {/* Monthly Revenue Target & Goal Tracker */}
+              <div className={`p-6 sm:p-7 rounded-3xl border shadow-lg relative overflow-hidden transition-all ${bgCard} border-emerald-500/25`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30 shadow-inner">
+                      <Target className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-black text-sm uppercase tracking-wide text-white">
+                          Monthly Earning Target & Sales Pace
+                        </h3>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-500/15 text-teal-400 border border-teal-500/30">
+                          {currentMonthData.label}
+                        </span>
+                      </div>
+                      <p className={`text-xs ${textMuted} mt-0.5`}>
+                        Track your monthly earnings goal, pace required, and daily sales run rate.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => setIsEditingTarget(!isEditingTarget)}
+                    className="self-start sm:self-center px-3.5 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>{isEditingTarget ? 'Cancel' : 'Edit Target'}</span>
+                  </button>
+                </div>
+
+                {/* Inline Target Edit Form */}
+                {isEditingTarget && (
+                  <form onSubmit={handleSaveMonthlyTarget} className="mt-4 p-4 rounded-2xl border border-teal-500/30 bg-teal-950/20 space-y-3 animate-fadeIn">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div>
+                        <label className="block text-xs font-black text-teal-400 uppercase tracking-wide">
+                          Set Target Goal for {currentMonthData.label}
+                        </label>
+                        <p className={`text-[11px] ${textMuted}`}>Choose a preset or enter custom earning target in Rupees (₹)</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[25000, 50000, 100000, 200000].map(amt => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => setTargetInputVal(amt)}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
+                              Number(targetInputVal) === amt 
+                                ? 'bg-teal-500 text-slate-950 border-teal-400' 
+                                : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                            }`}
+                          >
+                            ₹{(amt / 1000)}K
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <span className="absolute left-3.5 top-2.5 text-xs font-black text-teal-400">₹</span>
+                        <input
+                          type="number"
+                          step="1000"
+                          min="1000"
+                          value={targetInputVal}
+                          onChange={(e) => setTargetInputVal(e.target.value)}
+                          className={`w-full pl-8 pr-4 py-2 text-xs rounded-xl border font-black focus:outline-none focus:border-teal-400 ${inputBg}`}
+                          placeholder="e.g. 50000"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="px-5 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs shadow hover:opacity-90 transition-all flex items-center gap-1.5"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>Save Goal</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Target Metric Cards */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mt-5">
+                  <div className={`p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Target Goal</div>
+                    <div className="text-2xl font-black text-white mt-1">
+                      {storeConfig.currencySymbol || '₹'}{monthlyTargetAmount.toLocaleString()}
+                    </div>
+                    <div className={`text-[10px] ${textMuted} mt-0.5`}>Monthly objective</div>
+                  </div>
+
+                  <div className={`p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider flex items-center justify-between">
+                      <span>Earned So Far</span>
+                      <span className="text-[10px] font-black text-teal-400">{targetPercentAchieved}%</span>
+                    </div>
+                    <div className="text-2xl font-black text-emerald-400 mt-1">
+                      {storeConfig.currencySymbol || '₹'}{currentMonthEarned.toLocaleString()}
+                    </div>
+                    <div className={`text-[10px] ${textMuted} mt-0.5`}>{currentMonthData.paidOrdersCount} paid orders this month</div>
+                  </div>
+
+                  <div className={`p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">Remaining to Earn</div>
+                    <div className="text-2xl font-black text-amber-400 mt-1">
+                      {storeConfig.currencySymbol || '₹'}{targetRemainingAmount.toLocaleString()}
+                    </div>
+                    <div className={`text-[10px] ${textMuted} mt-0.5`}>
+                      {targetRemainingAmount === 0 ? 'Goal exceeded!' : 'Needed to hit target'}
+                    </div>
+                  </div>
+
+                  <div className={`p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[11px] font-bold text-sky-400 uppercase tracking-wider flex items-center justify-between">
+                      <span>Required Daily Pace</span>
+                      <span className="text-[10px] font-bold text-slate-400">{daysLeftInMonth}d left</span>
+                    </div>
+                    <div className="text-2xl font-black text-sky-400 mt-1">
+                      {storeConfig.currencySymbol || '₹'}{dailyRunRateRequired.toLocaleString()}<span className="text-xs font-normal text-slate-400">/day</span>
+                    </div>
+                    <div className={`text-[10px] ${textMuted} mt-0.5`}>Pace needed for remaining days</div>
+                  </div>
+                </div>
+
+                {/* Visual Animated Progress Bar */}
+                <div className="mt-5 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="flex items-center gap-1.5 text-slate-300">
+                      <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Monthly Goal Progress</span>
+                    </span>
+                    <span className="font-black text-teal-400 text-sm">
+                      {targetPercentAchieved}% <span className={`text-xs font-normal ${textMuted}`}>({storeConfig.currencySymbol || '₹'}{currentMonthEarned.toLocaleString()} of {storeConfig.currencySymbol || '₹'}{monthlyTargetAmount.toLocaleString()})</span>
+                    </span>
+                  </div>
+
+                  <div className="w-full h-3.5 rounded-full bg-slate-800/80 p-0.5 overflow-hidden border border-slate-700/60">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-teal-500 via-emerald-400 to-amber-400 transition-all duration-700 shadow-sm"
+                      style={{ width: `${Math.max(3, targetPercentAchieved)}%` }}
+                    />
+                  </div>
+
+                  {/* Milestone Markers */}
+                  <div className="flex justify-between text-[10px] font-bold text-slate-500 px-1">
+                    <span>0%</span>
+                    <span>25% (₹{((monthlyTargetAmount * 0.25) / 1000).toFixed(0)}k)</span>
+                    <span>50% (₹{((monthlyTargetAmount * 0.5) / 1000).toFixed(0)}k)</span>
+                    <span>75% (₹{((monthlyTargetAmount * 0.75) / 1000).toFixed(0)}k)</span>
+                    <span className="text-emerald-400">100% Target</span>
+                  </div>
+                </div>
+
+                {/* Pace Notification Strip */}
+                <div className={`mt-4 p-3 rounded-2xl border text-xs font-medium flex items-center justify-between gap-2 ${
+                  targetPercentAchieved >= 100 
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' 
+                    : targetPercentAchieved >= 50
+                    ? 'border-teal-500/30 bg-teal-500/10 text-teal-300'
+                    : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                }`}>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-current animate-ping" />
+                    <span>
+                      {targetPercentAchieved >= 100
+                        ? `🎉 Congratulations! You have fully achieved this month's revenue target of ₹${monthlyTargetAmount.toLocaleString()}!`
+                        : targetPercentAchieved >= 50
+                        ? `🔥 Over halfway to your goal! Close ₹${targetRemainingAmount.toLocaleString()} more at ~₹${dailyRunRateRequired}/day to crush this month's target.`
+                        : `⚡ Current Pace: Maintain ₹${dailyRunRateRequired}/day over the next ${daysLeftInMonth} days to hit your target of ₹${monthlyTargetAmount.toLocaleString()}.`
+                      }
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => handleOpenAddProduct('reels-bundle')}
+                    className="hidden sm:inline-flex items-center gap-1 text-[11px] font-black underline hover:opacity-80 shrink-0"
+                  >
+                    + Add New Bundle
+                  </button>
+                </div>
+              </div>
+
               {/* Revenue Distribution & Quick Links Grid */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 
@@ -1331,6 +1696,204 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
+              </div>
+
+              {/* Monthly Sales & Product-Wise Breakdown */}
+              <div className={`p-6 sm:p-7 rounded-3xl border shadow-lg space-y-5 ${bgCard}`}>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/30">
+                      <Calendar className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-black text-sm uppercase tracking-wide text-white">
+                          Monthly Sales & Product Breakdown
+                        </h3>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                          {selectedMonthFilter === 'all' ? 'All Time' : activeMonthView?.label || currentMonthData.label}
+                        </span>
+                      </div>
+                      <p className={`text-xs ${textMuted} mt-0.5`}>
+                        Inspect exactly which reels bundle or digital product sold each month and its revenue share.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Month Filter Selector */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-400 whitespace-nowrap hidden sm:inline">Select Period:</span>
+                    <select
+                      value={selectedMonthFilter}
+                      onChange={(e) => setSelectedMonthFilter(e.target.value)}
+                      className={`px-3 py-2 text-xs rounded-xl border font-black focus:outline-none focus:border-teal-400 cursor-pointer ${inputBg}`}
+                    >
+                      <option value="current">📅 This Month ({currentMonthData.label})</option>
+                      {monthlyAnalyticsData
+                        .filter(m => m.key !== currentMonthKey)
+                        .map(m => (
+                          <option key={m.key} value={m.key}>
+                            📁 {m.label} ({storeConfig.currencySymbol || '₹'}{m.totalRevenue.toLocaleString()})
+                          </option>
+                        ))
+                      }
+                      <option value="all">🌐 All Time Cumulative</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Summary Strip for Active Period */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className={`p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase">Period Revenue</div>
+                    <div className="text-lg font-black text-emerald-400 mt-0.5">
+                      {storeConfig.currencySymbol || '₹'}{activePeriodRevenue.toLocaleString()}
+                    </div>
+                  </div>
+
+                  <div className={`p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase">Total Units Sold</div>
+                    <div className="text-lg font-black text-teal-400 mt-0.5">
+                      {activePeriodUnits} Units
+                    </div>
+                  </div>
+
+                  <div className={`p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase">Total Orders</div>
+                    <div className="text-lg font-black text-sky-400 mt-0.5">
+                      {activePeriodOrders}
+                    </div>
+                  </div>
+
+                  <div className={`p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'} truncate`}>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase">Top Selling Product</div>
+                    <div className="text-xs font-black text-amber-400 mt-1 truncate" title={topProductThisPeriod?.title || 'None'}>
+                      {topProductThisPeriod ? topProductThisPeriod.title : 'No sales yet'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Product Breakdown Table */}
+                {activeMonthProductsList.length === 0 ? (
+                  <div className={`p-10 rounded-2xl border text-center space-y-2 ${isDark ? 'bg-slate-900/30 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="w-12 h-12 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
+                      <ShoppingCart className="w-6 h-6" />
+                    </div>
+                    <h4 className="font-black text-sm text-slate-200">No Sales Recorded for This Period</h4>
+                    <p className={`text-xs ${textMuted} max-w-sm mx-auto`}>
+                      No bundles or digital products have been purchased yet in this timeframe. Promote your reels bundles to generate sales!
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl border border-slate-800">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className={`border-b border-slate-800 text-[11px] font-black uppercase text-slate-400 ${isDark ? 'bg-slate-900/80' : 'bg-slate-100'}`}>
+                          <th className="py-3 px-4">Bundle / Product</th>
+                          <th className="py-3 px-4">Type</th>
+                          <th className="py-3 px-4 text-center">Units Sold</th>
+                          <th className="py-3 px-4 text-right">Revenue</th>
+                          <th className="py-3 px-4">Revenue Share</th>
+                          <th className="py-3 px-4 text-center">Quick Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/60 font-medium">
+                        {activeMonthProductsList.map((prod) => {
+                          const sharePct = activePeriodRevenue > 0 ? Math.round((prod.revenue / activePeriodRevenue) * 100) : 0;
+                          return (
+                            <tr key={prod.id} className="hover:bg-slate-800/30 transition-colors">
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-3">
+                                  {prod.thumbnail ? (
+                                    <img
+                                      src={prod.thumbnail}
+                                      alt={prod.title}
+                                      className="w-10 h-10 rounded-xl object-cover bg-slate-800 shrink-0 border border-slate-700"
+                                      onError={(e) => {
+                                        e.target.src = 'https://media-cdn.cosmofeed.com/chat/Neon-4000--Cartoon-Video-Bundle-2026-10-10-03-03-49.png?w=1200&q=75';
+                                      }}
+                                    />
+                                  ) : (
+                                    <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/30">
+                                      <Film className="w-5 h-5" />
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <div className="font-black text-white truncate max-w-xs sm:max-w-md" title={prod.title}>
+                                      {prod.title}
+                                    </div>
+                                    <div className="text-[10px] text-slate-400">
+                                      ID: {prod.id}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider ${
+                                  prod.type === 'reels-bundle' 
+                                    ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30' 
+                                    : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                }`}>
+                                  {prod.type === 'reels-bundle' ? 'Reels Bundle' : 'Digital Product'}
+                                </span>
+                              </td>
+
+                              <td className="py-3 px-4 text-center font-black text-teal-400 whitespace-nowrap">
+                                <span className="px-2.5 py-1 rounded-lg bg-teal-500/10 border border-teal-500/20">
+                                  {prod.unitsSold} {prod.unitsSold === 1 ? 'sale' : 'sales'}
+                                </span>
+                              </td>
+
+                              <td className="py-3 px-4 text-right font-black text-emerald-400 whitespace-nowrap">
+                                {storeConfig.currencySymbol || '₹'}{prod.revenue.toLocaleString()}
+                              </td>
+
+                              <td className="py-3 px-4 min-w-[130px]">
+                                <div className="space-y-1">
+                                  <div className="flex justify-between text-[10px] font-bold text-slate-400">
+                                    <span>{sharePct}% of month</span>
+                                  </div>
+                                  <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                    <div
+                                      className="h-full rounded-full bg-gradient-to-r from-teal-400 to-emerald-400"
+                                      style={{ width: `${Math.min(100, Math.max(4, sharePct))}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td className="py-3 px-4 text-center whitespace-nowrap">
+                                <button
+                                  onClick={() => {
+                                    if (prod.type === 'reels-bundle') {
+                                      const found = reelsBundles.find(r => r.id === prod.id || r.title === prod.title);
+                                      setEditingProduct({
+                                        type: 'reels-bundle',
+                                        data: found ? { ...found } : { ...prod, reelCount: 1000, personalPrice: 99, resellerPrice: 199, googleDriveLink: 'https://drive.google.com' }
+                                      });
+                                    } else {
+                                      const found = digitalProducts.find(d => d.id === prod.id || d.title === prod.title);
+                                      setEditingProduct({
+                                        type: 'digital-product',
+                                        data: found ? { ...found } : { ...prod, price: 99, format: 'PDF / Drive', downloadUrl: 'https://drive.google.com' }
+                                      });
+                                    }
+                                  }}
+                                  className="px-3 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-black transition-all inline-flex items-center gap-1 shadow-sm"
+                                  title="Edit Product, Links & Bonuses"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                  <span>Edit Product</span>
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
 
             </div>
@@ -2875,14 +3438,29 @@ export default function AdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block font-extrabold uppercase mb-1">Badge</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-extrabold uppercase">Badge / Enticing Tag</label>
+                    <span className="text-[10px] text-slate-400">Click preset or type</span>
+                  </div>
                   <input
                     type="text"
                     value={productForm.badge}
                     onChange={(e) => setProductForm(prev => ({ ...prev, badge: e.target.value }))}
-                    placeholder="e.g. Official Plan, HOT, 85% OFF"
-                    className={`w-full px-4 py-2.5 rounded-xl border font-medium focus:outline-none focus:border-teal-500 ${inputBg}`}
+                    placeholder="e.g. BESTSELLER ⭐"
+                    className={`w-full px-4 py-2.5 rounded-xl border font-bold focus:outline-none focus:border-teal-500 ${inputBg}`}
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {['BESTSELLER ⭐', 'HOT DEAL 🔥', '90% OFF ⚡', 'LIMITED VAULT 🏆', 'NEW RELEASE 🚀', 'VIRAL TRENDING 📈'].map(b => (
+                      <button
+                        key={b}
+                        type="button"
+                        onClick={() => setProductForm(prev => ({ ...prev, badge: b }))}
+                        className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all"
+                      >
+                        {b}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -2913,7 +3491,7 @@ export default function AdminDashboard() {
 
               {/* Reels specifics */}
               {productModalType === 'reels-bundle' && (
-                <div className={`p-4 rounded-2xl border space-y-3 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                <div className={`p-4 rounded-2xl border space-y-4 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block font-extrabold uppercase mb-1">Reels Count</label>
@@ -2944,15 +3522,191 @@ export default function AdminDashboard() {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block font-extrabold uppercase mb-1">Google Drive Link (Instant Download Access)</label>
-                    <input
-                      type="url"
-                      value={productForm.googleDriveLink}
-                      onChange={(e) => setProductForm(prev => ({ ...prev, googleDriveLink: e.target.value }))}
-                      className={`w-full px-3 py-2 rounded-xl border font-mono text-[11px] ${inputBg}`}
-                    />
+                  {/* Multi-Folder Cloud Delivery Vault */}
+                  <div className={`p-4 rounded-2xl border space-y-3 ${isDark ? 'bg-slate-950/70 border-slate-800' : 'bg-white border-slate-200'}`}>
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+                      <span className="font-black text-xs uppercase text-teal-400 flex items-center gap-1.5">
+                        <Folder className="w-4 h-4" /> Multi-Folder & Delivery Assets
+                      </span>
+                      <span className="text-[10px] text-slate-400">Primary + Backup Mirror Folder</span>
+                    </div>
+
+                    {/* Primary Drive */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-extrabold uppercase text-[11px] text-emerald-400 flex items-center gap-1">
+                          <FolderCheck className="w-3.5 h-3.5" /> 1. Primary Google Drive Link (Main Vault)
+                        </label>
+                        {productForm.googleDriveLink && (
+                          <a
+                            href={productForm.googleDriveLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-teal-400 hover:underline text-[10px] flex items-center gap-0.5"
+                          >
+                            Open Link <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <input
+                        type="url"
+                        placeholder="https://drive.google.com/drive/folders/..."
+                        value={productForm.googleDriveLink}
+                        onChange={(e) => setProductForm(prev => ({ ...prev, googleDriveLink: e.target.value }))}
+                        className={`w-full px-3 py-2 rounded-xl border font-mono text-[11px] ${inputBg}`}
+                      />
+                    </div>
+
+                    {/* Secondary Mirror Backup Folder */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-extrabold uppercase text-[11px] text-sky-400 flex items-center gap-1">
+                          <Folder className="w-3.5 h-3.5" /> 2. Secondary / Backup Folder Link (Mirror)
+                        </label>
+                        {productForm.backupDriveLink && (
+                          <a
+                            href={productForm.backupDriveLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sky-400 hover:underline text-[10px] flex items-center gap-0.5"
+                          >
+                            Open Backup <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <input
+                        type="url"
+                        placeholder="https://drive.google.com/... or Mega / Dropbox backup folder"
+                        value={productForm.backupDriveLink || ''}
+                        onChange={(e) => setProductForm(prev => ({ ...prev, backupDriveLink: e.target.value }))}
+                        className={`w-full px-3 py-2 rounded-xl border font-mono text-[11px] ${inputBg}`}
+                      />
+                      <p className="text-[10px] text-slate-400 mt-0.5">Ensures 100% download uptime if primary link reaches Google quota limits</p>
+                    </div>
+
+                    {/* Bonus Folders Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label className="block font-extrabold uppercase text-[11px] text-amber-400 mb-1">
+                          🎵 Bonus Audio & SFX Assets Folder
+                        </label>
+                        <input
+                          type="url"
+                          placeholder="https://drive.google.com/..."
+                          value={productForm.bonusAudioLink || ''}
+                          onChange={(e) => setProductForm(prev => ({ ...prev, bonusAudioLink: e.target.value }))}
+                          className={`w-full px-3 py-2 rounded-xl border font-mono text-[11px] ${inputBg}`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-extrabold uppercase text-[11px] text-purple-400 mb-1">
+                          🎨 Canva Editable Story/Reel Templates
+                        </label>
+                        <input
+                          type="url"
+                          placeholder="https://www.canva.com/design/..."
+                          value={productForm.canvaTemplatesLink || ''}
+                          onChange={(e) => setProductForm(prev => ({ ...prev, canvaTemplatesLink: e.target.value }))}
+                          className={`w-full px-3 py-2 rounded-xl border font-mono text-[11px] ${inputBg}`}
+                        />
+                      </div>
+                    </div>
                   </div>
+
+                  {/* Enticing Features & Format Specifications */}
+                  <div className={`p-4 rounded-2xl border space-y-3 ${isDark ? 'bg-slate-950/70 border-slate-800' : 'bg-white border-slate-200'}`}>
+                    <span className="font-black text-xs uppercase text-amber-400 flex items-center gap-1.5 pb-1 border-b border-slate-800/80">
+                      <Sparkles className="w-4 h-4" /> Enticing Features & Specifications
+                    </span>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block font-extrabold uppercase text-[11px] mb-1">Total File Size</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 45 GB+ / 15K Files"
+                          value={productForm.fileSize || '45 GB+'}
+                          onChange={(e) => setProductForm(prev => ({ ...prev, fileSize: e.target.value }))}
+                          className={`w-full px-3 py-2 rounded-xl border font-bold ${inputBg}`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-extrabold uppercase text-[11px] mb-1">Resolution / Ratio</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 4K Ultra HD (9:16)"
+                          value={productForm.resolution || '4K Ultra HD (9:16)'}
+                          onChange={(e) => setProductForm(prev => ({ ...prev, resolution: e.target.value }))}
+                          className={`w-full px-3 py-2 rounded-xl border font-bold ${inputBg}`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-extrabold uppercase text-[11px] mb-1">Video Format</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. MP4 (No Watermark)"
+                          value={productForm.videoFormat || 'MP4 (No Watermark)'}
+                          onChange={(e) => setProductForm(prev => ({ ...prev, videoFormat: e.target.value }))}
+                          className={`w-full px-3 py-2 rounded-xl border font-bold ${inputBg}`}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-extrabold uppercase text-[11px] mb-1">
+                        Bonus Highlights (One item per line)
+                      </label>
+                      <textarea
+                        rows={3}
+                        placeholder="100% Watermark Free Videos&#10;Trending Audio & Beats Synced&#10;Viral Hooks & Captions Bank PDF&#10;Full Resell Rights (MRR License)&#10;Lifetime Cloud Access & Auto Updates"
+                        value={Array.isArray(productForm.bonusFeatures) ? productForm.bonusFeatures.join('\n') : (productForm.bonusFeatures || '')}
+                        onChange={(e) => {
+                          const lines = e.target.value.split('\n');
+                          setProductForm(prev => ({ ...prev, bonusFeatures: lines }));
+                        }}
+                        className={`w-full px-3 py-2 rounded-xl border font-medium ${inputBg}`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Live WhatsApp Customer Delivery Message Preview */}
+                  <div className={`p-4 rounded-2xl border space-y-2 border-emerald-500/20 ${isDark ? 'bg-emerald-950/20' : 'bg-emerald-50/50'}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-xs uppercase text-emerald-400 flex items-center gap-1.5">
+                        <MessageCircle className="w-4 h-4" /> Live WhatsApp Fulfillment Message
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const text = `🎉 *Dizozet Order Delivery*\n\n📦 *Bundle:* ${productForm.title || 'Reels Bundle'}\n📂 *Primary Drive:* ${productForm.googleDriveLink || 'https://drive.google.com'}\n${productForm.backupDriveLink ? `🗂️ *Backup Folder:* ${productForm.backupDriveLink}\n` : ''}${productForm.bonusAudioLink ? `🎵 *Bonus Audio:* ${productForm.bonusAudioLink}\n` : ''}${productForm.canvaTemplatesLink ? `🎨 *Canva Templates:* ${productForm.canvaTemplatesLink}\n` : ''}\n🚀 Support WhatsApp: +91 7895768118`;
+                          navigator.clipboard.writeText(text);
+                          showNotification('Sample WhatsApp delivery text copied to clipboard!');
+                        }}
+                        className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 hover:underline"
+                      >
+                        <Copy className="w-3 h-3" /> Copy Message
+                      </button>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-[11px] text-slate-300 font-mono space-y-1 select-all">
+                      <div>🎉 <strong>Dizozet Order Delivery</strong></div>
+                      <div>📦 <strong>Bundle:</strong> {productForm.title || 'Reels Bundle'}</div>
+                      <div className="text-teal-400 truncate">📂 <strong>Primary Drive:</strong> {productForm.googleDriveLink || 'https://drive.google.com'}</div>
+                      {productForm.backupDriveLink && (
+                        <div className="text-sky-400 truncate">🗂️ <strong>Backup Folder:</strong> {productForm.backupDriveLink}</div>
+                      )}
+                      {productForm.bonusAudioLink && (
+                        <div className="text-amber-400 truncate">🎵 <strong>Bonus Audio:</strong> {productForm.bonusAudioLink}</div>
+                      )}
+                      {productForm.canvaTemplatesLink && (
+                        <div className="text-purple-400 truncate">🎨 <strong>Canva Templates:</strong> {productForm.canvaTemplatesLink}</div>
+                      )}
+                      <div className="text-slate-400 pt-1">🚀 Support WhatsApp: +91 7895768118</div>
+                    </div>
+                  </div>
+
                 </div>
               )}
 
@@ -3075,7 +3829,10 @@ export default function AdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block font-extrabold uppercase mb-1">Badge</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-extrabold uppercase">Badge / Enticing Tag</label>
+                    <span className="text-[10px] text-slate-400">Click preset or type</span>
+                  </div>
                   <input
                     type="text"
                     value={editingProduct.data.badge || ''}
@@ -3083,8 +3840,24 @@ export default function AdminDashboard() {
                       ...prev,
                       data: { ...prev.data, badge: e.target.value }
                     }))}
-                    className={`w-full px-4 py-2.5 rounded-xl border font-medium ${inputBg}`}
+                    placeholder="e.g. BESTSELLER ⭐"
+                    className={`w-full px-4 py-2.5 rounded-xl border font-bold ${inputBg}`}
                   />
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {['BESTSELLER ⭐', 'HOT DEAL 🔥', '90% OFF ⚡', 'LIMITED VAULT 🏆', 'NEW RELEASE 🚀', 'VIRAL TRENDING 📈'].map(b => (
+                      <button
+                        key={b}
+                        type="button"
+                        onClick={() => setEditingProduct(prev => ({
+                          ...prev,
+                          data: { ...prev.data, badge: b }
+                        }))}
+                        className="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all"
+                      >
+                        {b}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -3121,7 +3894,7 @@ export default function AdminDashboard() {
 
               {/* Reels specifics */}
               {editingProduct.type === 'reels-bundle' && (
-                <div className={`p-4 rounded-2xl border space-y-3 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                <div className={`p-4 rounded-2xl border space-y-4 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block font-extrabold uppercase mb-1">Reels Count</label>
@@ -3161,18 +3934,215 @@ export default function AdminDashboard() {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block font-extrabold uppercase mb-1">Google Drive Link</label>
-                    <input
-                      type="url"
-                      value={editingProduct.data.googleDriveLink || ''}
-                      onChange={(e) => setEditingProduct(prev => ({
-                        ...prev,
-                        data: { ...prev.data, googleDriveLink: e.target.value }
-                      }))}
-                      className={`w-full px-3 py-2 rounded-xl border font-mono text-[11px] ${inputBg}`}
-                    />
+                  {/* Multi-Folder Cloud Delivery Vault */}
+                  <div className={`p-4 rounded-2xl border space-y-3 ${isDark ? 'bg-slate-950/70 border-slate-800' : 'bg-white border-slate-200'}`}>
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+                      <span className="font-black text-xs uppercase text-teal-400 flex items-center gap-1.5">
+                        <Folder className="w-4 h-4" /> Multi-Folder & Delivery Assets
+                      </span>
+                      <span className="text-[10px] text-slate-400">Primary + Backup Mirror Folder</span>
+                    </div>
+
+                    {/* Primary Drive */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-extrabold uppercase text-[11px] text-emerald-400 flex items-center gap-1">
+                          <FolderCheck className="w-3.5 h-3.5" /> 1. Primary Google Drive Link (Main Vault)
+                        </label>
+                        {editingProduct.data.googleDriveLink && (
+                          <a
+                            href={editingProduct.data.googleDriveLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-teal-400 hover:underline text-[10px] flex items-center gap-0.5"
+                          >
+                            Open Link <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <input
+                        type="url"
+                        placeholder="https://drive.google.com/drive/folders/..."
+                        value={editingProduct.data.googleDriveLink || ''}
+                        onChange={(e) => setEditingProduct(prev => ({
+                          ...prev,
+                          data: { ...prev.data, googleDriveLink: e.target.value }
+                        }))}
+                        className={`w-full px-3 py-2 rounded-xl border font-mono text-[11px] ${inputBg}`}
+                      />
+                    </div>
+
+                    {/* Secondary Mirror Backup Folder */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-extrabold uppercase text-[11px] text-sky-400 flex items-center gap-1">
+                          <Folder className="w-3.5 h-3.5" /> 2. Secondary / Backup Folder Link (Mirror)
+                        </label>
+                        {editingProduct.data.backupDriveLink && (
+                          <a
+                            href={editingProduct.data.backupDriveLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sky-400 hover:underline text-[10px] flex items-center gap-0.5"
+                          >
+                            Open Backup <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                      <input
+                        type="url"
+                        placeholder="https://drive.google.com/... or Mega / Dropbox backup folder"
+                        value={editingProduct.data.backupDriveLink || ''}
+                        onChange={(e) => setEditingProduct(prev => ({
+                          ...prev,
+                          data: { ...prev.data, backupDriveLink: e.target.value }
+                        }))}
+                        className={`w-full px-3 py-2 rounded-xl border font-mono text-[11px] ${inputBg}`}
+                      />
+                      <p className="text-[10px] text-slate-400 mt-0.5">Ensures 100% download uptime if primary link reaches Google quota limits</p>
+                    </div>
+
+                    {/* Bonus Folders Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label className="block font-extrabold uppercase text-[11px] text-amber-400 mb-1">
+                          🎵 Bonus Audio & SFX Assets Folder
+                        </label>
+                        <input
+                          type="url"
+                          placeholder="https://drive.google.com/..."
+                          value={editingProduct.data.bonusAudioLink || ''}
+                          onChange={(e) => setEditingProduct(prev => ({
+                            ...prev,
+                            data: { ...prev.data, bonusAudioLink: e.target.value }
+                          }))}
+                          className={`w-full px-3 py-2 rounded-xl border font-mono text-[11px] ${inputBg}`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-extrabold uppercase text-[11px] text-purple-400 mb-1">
+                          🎨 Canva Editable Story/Reel Templates
+                        </label>
+                        <input
+                          type="url"
+                          placeholder="https://www.canva.com/design/..."
+                          value={editingProduct.data.canvaTemplatesLink || ''}
+                          onChange={(e) => setEditingProduct(prev => ({
+                            ...prev,
+                            data: { ...prev.data, canvaTemplatesLink: e.target.value }
+                          }))}
+                          className={`w-full px-3 py-2 rounded-xl border font-mono text-[11px] ${inputBg}`}
+                        />
+                      </div>
+                    </div>
                   </div>
+
+                  {/* Enticing Features & Format Specifications */}
+                  <div className={`p-4 rounded-2xl border space-y-3 ${isDark ? 'bg-slate-950/70 border-slate-800' : 'bg-white border-slate-200'}`}>
+                    <span className="font-black text-xs uppercase text-amber-400 flex items-center gap-1.5 pb-1 border-b border-slate-800/80">
+                      <Sparkles className="w-4 h-4" /> Enticing Features & Specifications
+                    </span>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block font-extrabold uppercase text-[11px] mb-1">Total File Size</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 45 GB+ / 15K Files"
+                          value={editingProduct.data.fileSize || '45 GB+'}
+                          onChange={(e) => setEditingProduct(prev => ({
+                            ...prev,
+                            data: { ...prev.data, fileSize: e.target.value }
+                          }))}
+                          className={`w-full px-3 py-2 rounded-xl border font-bold ${inputBg}`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-extrabold uppercase text-[11px] mb-1">Resolution / Ratio</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 4K Ultra HD (9:16)"
+                          value={editingProduct.data.resolution || '4K Ultra HD (9:16)'}
+                          onChange={(e) => setEditingProduct(prev => ({
+                            ...prev,
+                            data: { ...prev.data, resolution: e.target.value }
+                          }))}
+                          className={`w-full px-3 py-2 rounded-xl border font-bold ${inputBg}`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-extrabold uppercase text-[11px] mb-1">Video Format</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. MP4 (No Watermark)"
+                          value={editingProduct.data.videoFormat || 'MP4 (No Watermark)'}
+                          onChange={(e) => setEditingProduct(prev => ({
+                            ...prev,
+                            data: { ...prev.data, videoFormat: e.target.value }
+                          }))}
+                          className={`w-full px-3 py-2 rounded-xl border font-bold ${inputBg}`}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-extrabold uppercase text-[11px] mb-1">
+                        Bonus Highlights (One item per line)
+                      </label>
+                      <textarea
+                        rows={3}
+                        placeholder="100% Watermark Free Videos&#10;Trending Audio & Beats Synced&#10;Viral Hooks & Captions Bank PDF&#10;Full Resell Rights (MRR License)&#10;Lifetime Cloud Access & Auto Updates"
+                        value={Array.isArray(editingProduct.data.bonusFeatures) ? editingProduct.data.bonusFeatures.join('\n') : (editingProduct.data.bonusFeatures || '')}
+                        onChange={(e) => {
+                          const lines = e.target.value.split('\n');
+                          setEditingProduct(prev => ({
+                            ...prev,
+                            data: { ...prev.data, bonusFeatures: lines }
+                          }));
+                        }}
+                        className={`w-full px-3 py-2 rounded-xl border font-medium ${inputBg}`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Live WhatsApp Customer Delivery Message Preview */}
+                  <div className={`p-4 rounded-2xl border space-y-2 border-emerald-500/20 ${isDark ? 'bg-emerald-950/20' : 'bg-emerald-50/50'}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-xs uppercase text-emerald-400 flex items-center gap-1.5">
+                        <MessageCircle className="w-4 h-4" /> Live WhatsApp Fulfillment Message
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const text = `🎉 *Dizozet Order Delivery*\n\n📦 *Bundle:* ${editingProduct.data.title || 'Reels Bundle'}\n📂 *Primary Drive:* ${editingProduct.data.googleDriveLink || 'https://drive.google.com'}\n${editingProduct.data.backupDriveLink ? `🗂️ *Backup Folder:* ${editingProduct.data.backupDriveLink}\n` : ''}${editingProduct.data.bonusAudioLink ? `🎵 *Bonus Audio:* ${editingProduct.data.bonusAudioLink}\n` : ''}${editingProduct.data.canvaTemplatesLink ? `🎨 *Canva Templates:* ${editingProduct.data.canvaTemplatesLink}\n` : ''}\n🚀 Support WhatsApp: +91 7895768118`;
+                          navigator.clipboard.writeText(text);
+                          showNotification('Sample WhatsApp delivery text copied to clipboard!');
+                        }}
+                        className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 hover:underline"
+                      >
+                        <Copy className="w-3 h-3" /> Copy Message
+                      </button>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-[11px] text-slate-300 font-mono space-y-1 select-all">
+                      <div>🎉 <strong>Dizozet Order Delivery</strong></div>
+                      <div>📦 <strong>Bundle:</strong> {editingProduct.data.title || 'Reels Bundle'}</div>
+                      <div className="text-teal-400 truncate">📂 <strong>Primary Drive:</strong> {editingProduct.data.googleDriveLink || 'https://drive.google.com'}</div>
+                      {editingProduct.data.backupDriveLink && (
+                        <div className="text-sky-400 truncate">🗂️ <strong>Backup Folder:</strong> {editingProduct.data.backupDriveLink}</div>
+                      )}
+                      {editingProduct.data.bonusAudioLink && (
+                        <div className="text-amber-400 truncate">🎵 <strong>Bonus Audio:</strong> {editingProduct.data.bonusAudioLink}</div>
+                      )}
+                      {editingProduct.data.canvaTemplatesLink && (
+                        <div className="text-purple-400 truncate">🎨 <strong>Canva Templates:</strong> {editingProduct.data.canvaTemplatesLink}</div>
+                      )}
+                      <div className="text-slate-400 pt-1">🚀 Support WhatsApp: +91 7895768118</div>
+                    </div>
+                  </div>
+
                 </div>
               )}
 
@@ -3388,11 +4358,28 @@ export default function AdminDashboard() {
                     <div className="flex-1 min-w-0">
                       <h5 className="font-bold truncate">{it.title}</h5>
                       <p className={`text-[10px] ${textMuted}`}>{it.planName || 'Instant Delivery'}</p>
-                      {it.googleDriveLink && (
-                        <a href={it.googleDriveLink} target="_blank" rel="noopener noreferrer" className="text-teal-400 font-bold hover:underline text-[10px]">
-                          Open Drive Folder →
-                        </a>
-                      )}
+                      <div className="flex flex-wrap gap-2 mt-1">
+                        {it.googleDriveLink && (
+                          <a href={it.googleDriveLink} target="_blank" rel="noopener noreferrer" className="text-teal-400 font-bold hover:underline text-[10px] flex items-center gap-0.5">
+                            Primary Drive ↗
+                          </a>
+                        )}
+                        {it.backupDriveLink && (
+                          <a href={it.backupDriveLink} target="_blank" rel="noopener noreferrer" className="text-sky-400 font-bold hover:underline text-[10px] flex items-center gap-0.5">
+                            Backup Folder ↗
+                          </a>
+                        )}
+                        {it.bonusAudioLink && (
+                          <a href={it.bonusAudioLink} target="_blank" rel="noopener noreferrer" className="text-amber-400 font-bold hover:underline text-[10px] flex items-center gap-0.5">
+                            Bonus Audio ↗
+                          </a>
+                        )}
+                        {it.canvaTemplatesLink && (
+                          <a href={it.canvaTemplatesLink} target="_blank" rel="noopener noreferrer" className="text-purple-400 font-bold hover:underline text-[10px] flex items-center gap-0.5">
+                            Canva Templates ↗
+                          </a>
+                        )}
+                      </div>
                     </div>
                     <div className="text-right font-black">
                       {storeConfig.currencySymbol}{it.price}
@@ -3410,12 +4397,22 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-800">
               {selectedOrderDetails.customer?.phone && (
                 <a
-                  href={`https://wa.me/${selectedOrderDetails.customer.phone.replace(/[^0-9]/g, '')}?text=Hi%20${encodeURIComponent(selectedOrderDetails.customer.name || '')}%2C%20your%20order%20${selectedOrderDetails.orderId}%20is%20ready!`}
+                  href={`https://wa.me/${selectedOrderDetails.customer.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                    `🎉 *Hi ${selectedOrderDetails.customer?.name || 'Customer'}, your Dizozet Order ${selectedOrderDetails.orderId} is Ready!*\n\n` +
+                    (selectedOrderDetails.items || []).map(it => (
+                      `📦 *${it.title}*\n📂 Primary Access: ${it.googleDriveLink || 'https://drive.google.com'}\n` +
+                      (it.backupDriveLink ? `🗂️ Backup Folder: ${it.backupDriveLink}\n` : '') +
+                      (it.bonusAudioLink ? `🎵 Bonus Audio: ${it.bonusAudioLink}\n` : '') +
+                      (it.canvaTemplatesLink ? `🎨 Canva Templates: ${it.canvaTemplatesLink}\n` : '')
+                    )).join('\n') +
+                    `\n🚀 Thank you for choosing Dizozet! Support WhatsApp: +91 7895768118`
+                  )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-center rounded-xl transition-all"
+                  className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-center rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
                 >
-                  WhatsApp Customer
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Send WhatsApp Delivery</span>
                 </a>
               )}
               <button

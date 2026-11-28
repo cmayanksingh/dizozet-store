@@ -655,6 +655,9 @@ export const StoreProvider = ({ children }) => {
         ...item,
         downloadUrl: downloadLink,
         googleDriveLink: downloadLink,
+        backupDriveLink: item.backupDriveLink || '',
+        bonusAudioLink: item.bonusAudioLink || '',
+        canvaTemplatesLink: item.canvaTemplatesLink || '',
         downloadLinks: item.downloadLinks || (downloadLink ? [{ label: 'Main Bundle Folder', url: downloadLink }] : []),
         deliveryInfo: credentials
       };
