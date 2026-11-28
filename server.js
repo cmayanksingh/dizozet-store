@@ -16,6 +16,37 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', store: 'Dizozet', timestamp: new Date() });
 });
 
+// Import API handlers dynamically to prevent crash if any dependency missing
+app.all('/api/create-order', async (req, res) => {
+  try {
+    const { default: handler } = await import('./api/create-order.js');
+    await handler(req, res);
+  } catch (err) {
+    console.error('Error handling /api/create-order:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.all('/api/verify-order', async (req, res) => {
+  try {
+    const { default: handler } = await import('./api/verify-order.js');
+    await handler(req, res);
+  } catch (err) {
+    console.error('Error handling /api/verify-order:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.all('/api/notify-telegram', async (req, res) => {
+  try {
+    const { default: handler } = await import('./api/notify-telegram.js');
+    await handler(req, res);
+  } catch (err) {
+    console.error('Error handling /api/notify-telegram:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Catch-all route to serve index.html for SPA routing
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));

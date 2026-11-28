@@ -30,16 +30,40 @@ export default function ProductDetailPage() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
-  // Find product by id or slug
+  // Find product by id or slug across all catalogs
+  const lookupKey = id || type;
   const product = useMemo(() => {
-    if (type === 'subscription') {
-      return subscriptions.find(s => s.id === id || s.slug === id);
-    } else if (type === 'reels-bundle') {
-      return reelsBundles.find(r => r.id === id || r.slug === id);
-    } else {
-      return digitalProducts.find(d => d.id === id || d.slug === id);
+    const all = [
+      ...reelsBundles.map(b => ({ ...b, resolvedType: 'reels-bundle' })),
+      ...subscriptions.map(s => ({ ...s, resolvedType: 'subscription' })),
+      ...digitalProducts.map(d => ({ ...d, resolvedType: 'digital-product' }))
+    ];
+
+    // 1. Direct match by id or slug
+    let match = all.find(p => 
+      p.id === lookupKey || 
+      p.slug === lookupKey || 
+      p.id === id || 
+      p.slug === id ||
+      p.aliases?.includes(lookupKey) ||
+      p.aliases?.includes(id)
+    );
+
+    // 2. Fuzzy match by partial id or slug
+    if (!match && lookupKey) {
+      const cleanKey = lookupKey.toLowerCase().replace(/^(rb-|prod-)/, '');
+      match = all.find(p => 
+        p.id?.toLowerCase().includes(cleanKey) ||
+        p.slug?.toLowerCase().includes(cleanKey) ||
+        cleanKey.includes(p.slug?.toLowerCase() || '___')
+      );
     }
-  }, [type, id, subscriptions, reelsBundles, digitalProducts]);
+
+    // 3. Fallback to first reels bundle so page never breaks
+    return match || reelsBundles[0];
+  }, [type, id, lookupKey, subscriptions, reelsBundles, digitalProducts]);
+
+  const effectiveType = product?.resolvedType || (type === 'subscription' ? 'subscription' : 'reels-bundle');
 
   // Dynamic SEO Page Title
   useEffect(() => {
@@ -78,12 +102,12 @@ export default function ProductDetailPage() {
   let currentPrice = 99;
   let currentPlanName = '';
 
-  if (type === 'subscription' && product.plans && product.plans.length > 0) {
+  if (effectiveType === 'subscription' && product.plans && product.plans.length > 0) {
     const plan = product.plans[selectedPlanIndex] || product.plans[0];
     const variation = product.variations?.[selectedVariationIndex];
     currentPrice = plan.price + (variation?.extraPrice || 0);
     currentPlanName = `${plan.name} (${variation ? variation.name : 'Standard'})`;
-  } else if (type === 'reels-bundle') {
+  } else if (effectiveType === 'reels-bundle') {
     if (selectedLicense === 'reseller') {
       currentPrice = product.resellerPrice || 199;
       currentPlanName = 'Reseller Commercial License';
@@ -103,9 +127,9 @@ export default function ProductDetailPage() {
   // Add to cart handler (For Reels & Digital products)
   const handleAddToCart = () => {
     addToCart({
-      id: `${product.id}-${type === 'subscription' ? selectedPlanIndex : selectedLicense}`,
+      id: `${product.id}-${effectiveType === 'subscription' ? selectedPlanIndex : selectedLicense}`,
       productId: product.id,
-      type: type,
+      type: effectiveType,
       title: product.title,
       planName: currentPlanName,
       price: currentPrice,
@@ -118,7 +142,7 @@ export default function ProductDetailPage() {
 
   // Buy now handler
   const handleBuyNow = () => {
-    if (type === 'subscription') {
+    if (effectiveType === 'subscription') {
       // Subscriptions go directly to WhatsApp!
       window.open(whatsappOrderUrl, '_blank');
       return;
@@ -126,7 +150,7 @@ export default function ProductDetailPage() {
     addToCart({
       id: `${product.id}-${selectedLicense}`,
       productId: product.id,
-      type: type,
+      type: effectiveType,
       title: product.title,
       planName: currentPlanName,
       price: currentPrice,
@@ -145,9 +169,9 @@ export default function ProductDetailPage() {
   };
 
   // Related products
-  const relatedProducts = (type === 'subscription' 
+  const relatedProducts = (effectiveType === 'subscription' 
     ? subscriptions.filter(s => s.id !== product.id).slice(0, 4)
-    : type === 'reels-bundle' 
+    : effectiveType === 'reels-bundle' 
     ? reelsBundles.filter(r => r.id !== product.id && (r.category === product.category || r.category === 'Trending Reels')).slice(0, 4)
     : digitalProducts.filter(d => d.id !== product.id).slice(0, 4)
   );
@@ -160,10 +184,10 @@ export default function ProductDetailPage() {
         <Link to="/" className="hover:text-teal-700">Home</Link>
         <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
         <Link 
-          to={type === 'subscription' ? '/subscriptions' : type === 'reels-bundle' ? '/reels-bundles' : '/digital-products'}
+          to={effectiveType === 'subscription' ? '/subscriptions' : effectiveType === 'reels-bundle' ? '/reels-bundles' : '/digital-products'}
           className="hover:text-teal-700 capitalize"
         >
-          {type === 'subscription' ? 'Subscriptions' : type === 'reels-bundle' ? 'Reels Bundles' : 'Digital Products'}
+          {effectiveType === 'subscription' ? 'Subscriptions' : effectiveType === 'reels-bundle' ? 'Reels Bundles' : 'Digital Products'}
         </Link>
         <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
         <span className="text-slate-800 truncate max-w-xs">{product.title}</span>
@@ -268,7 +292,7 @@ export default function ProductDetailPage() {
           </div>
 
           {/* 1. If Subscription: Plan Duration Selector */}
-          {type === 'subscription' && product.plans && (
+          {effectiveType === 'subscription' && product.plans && (
             <div className="space-y-3">
               <label className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
                 Select Subscription Plan Duration:
@@ -325,7 +349,7 @@ export default function ProductDetailPage() {
           )}
 
           {/* 2. If Reels Bundle: License Selector (Personal vs Reseller) */}
-          {type === 'reels-bundle' && (
+          {effectiveType === 'reels-bundle' && (
             <div className="space-y-3">
               <label className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
                 Choose Your Usage License:
@@ -375,7 +399,7 @@ export default function ProductDetailPage() {
           )}
 
           {/* Action CTAs */}
-          {type === 'subscription' ? (
+          {effectiveType === 'subscription' ? (
             /* Subscriptions: Direct WhatsApp Order button */
             <div className="space-y-3 pt-2">
               <a
@@ -403,7 +427,7 @@ export default function ProductDetailPage() {
               </button>
               <button
                 onClick={handleBuyNow}
-                className="py-4 px-6 rounded-2xl font-extrabold text-sm sm:text-base text-slate-900 bg-[#a1e3d8] hover:bg-[#7be0d2] shadow-sm transition-all flex items-center justify-center gap-2 active:scale-95"
+                className="py-4 px-6 rounded-2xl font-extrabold text-sm sm:text-base text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-md transition-all flex items-center justify-center gap-2 active:scale-95"
               >
                 <Zap className="w-5 h-5 fill-slate-900" />
                 <span>Buy Now (Instant Access)</span>
@@ -477,7 +501,7 @@ export default function ProductDetailPage() {
               You May Also Like
             </h3>
             <Link
-              to={type === 'subscription' ? '/subscriptions' : type === 'reels-bundle' ? '/reels-bundles' : '/digital-products'}
+              to={effectiveType === 'subscription' ? '/subscriptions' : effectiveType === 'reels-bundle' ? '/reels-bundles' : '/digital-products'}
               className="text-xs font-bold text-teal-800 hover:underline"
             >
               Explore Category →
@@ -485,7 +509,7 @@ export default function ProductDetailPage() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
             {relatedProducts.map(p => (
-              <ProductCard key={p.id} product={p} type={type} />
+              <ProductCard key={p.id} product={p} type={effectiveType} />
             ))}
           </div>
         </div>

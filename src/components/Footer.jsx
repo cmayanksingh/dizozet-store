@@ -6,8 +6,9 @@ import {
   Clock, 
   MessageCircle, 
   Lock, 
-  Mail, 
-  ChevronRight 
+  Film,
+  Zap,
+  ArrowRight 
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
@@ -15,43 +16,43 @@ export default function Footer() {
   const { storeConfig } = useStore();
 
   return (
-    <footer className="bg-slate-900 text-slate-300 pt-10 pb-8 sm:pt-16 sm:pb-10 border-t border-slate-800">
+    <footer className="bg-slate-950 text-slate-300 pt-10 pb-20 sm:pb-12 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Trust Badges Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 pb-6 sm:pb-12 border-b border-slate-800 text-slate-300">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 pb-8 sm:pb-12 border-b border-slate-800 text-slate-300">
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white/5 text-[#a1e3d8] flex items-center justify-center shrink-0 border border-white/10">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center shrink-0 border border-orange-500/20">
               <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
               <h4 className="text-xs sm:text-sm font-bold text-white">Instant Delivery</h4>
-              <p className="text-[10px] sm:text-xs text-slate-400">Direct links & invites</p>
+              <p className="text-[10px] sm:text-xs text-slate-400">Direct Google Drive access</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white/5 text-emerald-400 flex items-center justify-center shrink-0 border border-white/10">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#a1e3d8]/15 text-[#a1e3d8] flex items-center justify-center shrink-0 border border-[#a1e3d8]/30">
               <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-white">Warranty</h4>
-              <p className="text-[10px] sm:text-xs text-slate-400">100% genuine guarantees</p>
+              <h4 className="text-xs sm:text-sm font-bold text-white">100% Watermark-Free</h4>
+              <p className="text-[10px] sm:text-xs text-slate-400">Commercial rights ready</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white/5 text-emerald-400 flex items-center justify-center shrink-0 border border-white/10">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
               <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
-              <h4 className="text-xs sm:text-sm font-bold text-white">WhatsApp Orders</h4>
-              <p className="text-[10px] sm:text-xs text-slate-400">7895768118</p>
+              <h4 className="text-xs sm:text-sm font-bold text-white">WhatsApp Support</h4>
+              <p className="text-[10px] sm:text-xs text-slate-400">+91 78957 68118</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white/5 text-[#a1e3d8] flex items-center justify-center shrink-0 border border-white/10">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center shrink-0 border border-orange-500/20">
               <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
@@ -61,106 +62,88 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Main Footer Links */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-10 py-6 sm:py-12">
+        {/* Links Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 py-8 sm:py-12 border-b border-slate-800">
           
           {/* Brand Info */}
-          <div className="lg:col-span-2 space-y-3 sm:space-y-4">
-            <Link to="/" className="flex items-center gap-2 sm:gap-2.5">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-slate-800 border border-slate-700 p-0.5 sm:p-1 flex items-center justify-center shadow-xs overflow-hidden">
-                <img src="/images/dizozet-logo.png" alt="Dizozet Logo" className="w-full h-full object-contain" onError={(e) => { e.target.src = '/images/dizozet-logo.jpg'; }} />
+          <div className="col-span-2 md:col-span-1 space-y-3">
+            <Link to="/" className="flex items-center gap-2 group">
+              <div className="w-8 h-8 rounded-xl bg-black border border-slate-800 flex items-center justify-center text-white shadow-md">
+                <span className="font-black text-xs">
+                  <span className="text-[#a1e3d8]">D</span><span className="text-orange-500">z</span>
+                </span>
               </div>
-              <span className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                Dizo<span className="text-[#a1e3d8]">zet</span>
+              <span className="text-lg font-black tracking-tight text-white">
+                Dizozet
               </span>
             </Link>
-            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed pr-2 sm:pr-4">
-              Your trusted platform for 222,000+ viral reels bundles with commercial reseller rights, Canva editable templates, and creator tools.
+            <p className="text-xs text-slate-400 leading-relaxed">
+              India's #1 dedicated reel bundle store offering 192,000+ curated, ready-to-post vertical video reels across 135+ bundles with instant Google Drive access.
             </p>
-            <div className="pt-1 sm:pt-2 flex flex-col gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-slate-400">
-              <div className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#a1e3d8]" />
-                <span>{storeConfig.supportEmail}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
-                <a 
-                  href="https://wa.me/917895768118" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="hover:underline font-bold text-emerald-400"
-                >
-                  WhatsApp: +91 78957 68118
-                </a>
-              </div>
+            <div className="pt-1">
+              <a 
+                href="https://wa.me/917895768118?text=Hi%20Dizozet%2C%20I%20have%20a%20question"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#a1e3d8] hover:underline"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>WhatsApp: +91 78957 68118</span>
+              </a>
             </div>
           </div>
 
           {/* Quick Links */}
-          <div>
-            <h4 className="text-xs sm:text-sm font-bold text-white tracking-wider uppercase mb-2 sm:mb-4">
-              Explore Store
-            </h4>
-            <ul className="space-y-2 sm:space-y-2.5 text-xs sm:text-sm">
-              <li>
-                <Link to="/" className="hover:text-[#a1e3d8] transition-colors flex items-center gap-1.5">
-                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-600" /> Home
-                </Link>
-              </li>
-              <li>
-                <Link to="/reels-bundles" className="hover:text-[#a1e3d8] transition-colors flex items-center gap-1.5">
-                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-600" /> Reels Bundles
-                </Link>
-              </li>
-              <li>
-                <Link to="/digital-products" className="hover:text-[#a1e3d8] transition-colors flex items-center gap-1.5">
-                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-600" /> Digital Products
-                </Link>
-              </li>
-              <li>
-                <Link to="/cart" className="hover:text-[#a1e3d8] transition-colors flex items-center gap-1.5">
-                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-600" /> Shopping Cart
-                </Link>
-              </li>
+          <div className="space-y-2.5">
+            <h4 className="text-xs font-black uppercase tracking-wider text-white">Quick Navigation</h4>
+            <ul className="space-y-1.5 text-xs text-slate-400">
+              <li><Link to="/" className="hover:text-white transition-colors">Home</Link></li>
+              <li><Link to="/shop" className="hover:text-white transition-colors">Shop All 135+ Bundles</Link></li>
+              <li><a href="/#trending-packs" className="hover:text-white transition-colors">Trending Packs</a></li>
+              <li><a href="/#rbui-preview" className="hover:text-white transition-colors">Live Demo Samples</a></li>
+              <li><a href="/#dizozet-plans" className="hover:text-white transition-colors">All-in-One Pass</a></li>
+              <li><Link to="/my-orders" className="hover:text-white transition-colors">Track My Order</Link></li>
             </ul>
           </div>
 
-          {/* Customer & WhatsApp */}
-          <div>
-            <h4 className="text-xs sm:text-sm font-bold text-white tracking-wider uppercase mb-2 sm:mb-4">
-              Customer Support
-            </h4>
-            <ul className="space-y-2 sm:space-y-2.5 text-xs sm:text-sm text-slate-400">
-              <li>
-                <Link to="/orders" className="hover:text-[#a1e3d8] transition-colors flex items-center gap-1.5">
-                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-600" /> My Orders & Downloads
-                </Link>
-              </li>
-              <li>
-                <a
-                  href="https://wa.me/917895768118"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-emerald-400 hover:text-emerald-300 font-medium flex items-center gap-1.5"
-                >
-                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-500" /> Order on WhatsApp: 7895768118
-                </a>
-              </li>
-              <li className="pt-1 sm:pt-2 text-[11px] sm:text-xs text-slate-500">
-                100% Verified Accounts • Instant Activation Support
-              </li>
+          {/* Popular Categories */}
+          <div className="space-y-2.5">
+            <h4 className="text-xs font-black uppercase tracking-wider text-white">Popular Niches</h4>
+            <ul className="space-y-1.5 text-xs text-slate-400">
+              <li><Link to="/shop" className="hover:text-white transition-colors">AI & Mad Scientist Reels</Link></li>
+              <li><Link to="/shop" className="hover:text-white transition-colors">Billionaire & Luxury</Link></li>
+              <li><Link to="/shop" className="hover:text-white transition-colors">GTA 6 & Gaming 4K</Link></li>
+              <li><Link to="/shop" className="hover:text-white transition-colors">Viral Comedy & Dialogue</Link></li>
+              <li><Link to="/shop" className="hover:text-white transition-colors">Cute Baby & Kids</Link></li>
+              <li><Link to="/shop" className="hover:text-white transition-colors">Health & Medical Facts</Link></li>
+            </ul>
+          </div>
+
+          {/* Legal / Policies */}
+          <div className="space-y-2.5">
+            <h4 className="text-xs font-black uppercase tracking-wider text-white">Legal & Policies</h4>
+            <ul className="space-y-1.5 text-xs text-slate-400">
+              <li><Link to="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
+              <li><Link to="/terms-and-conditions" className="hover:text-white transition-colors">Terms of Service</Link></li>
+              <li><Link to="/refund-policy" className="hover:text-white transition-colors">Refund & Delivery Policy</Link></li>
+              <li><Link to="/contact-us" className="hover:text-white transition-colors">Contact Us</Link></li>
+              <li><a href="https://wa.me/917895768118" className="hover:text-white transition-colors">Resell & Earn Partner</a></li>
             </ul>
           </div>
 
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-6 sm:pt-8 mt-2 sm:mt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-[11px] sm:text-xs text-slate-500">
-          <p>
+        {/* Bottom copyright */}
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+          <div>
             © {new Date().getFullYear()} Dizozet. All rights reserved.
-          </p>
-          <div className="flex items-center gap-3 sm:gap-4">
-            <span>Accepted: UPI • PhonePe • Google Pay • Paytm • Cards</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span>Instant Google Drive Delivery</span>
+            <span>•</span>
+            <span>256-Bit SSL Encrypted</span>
+            <span>•</span>
+            <span>Made for Creators in India</span>
           </div>
         </div>
 

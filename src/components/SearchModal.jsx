@@ -75,11 +75,11 @@ export default function SearchModal() {
         
         {/* Search Input Bar */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center gap-3">
-          <Search className="w-5 h-5 text-teal-600 shrink-0" />
+          <Search className="w-5 h-5 text-indigo-600 shrink-0" />
           <input
             ref={inputRef}
             type="text"
-            placeholder="Search 160+ viral reels bundles, Canva templates, toolkits..."
+            placeholder="Search 135+ viral reels bundles, AI, GTA 6, Sheru Bhai..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="flex-1 text-slate-800 placeholder-slate-400 font-medium text-base outline-none bg-transparent"

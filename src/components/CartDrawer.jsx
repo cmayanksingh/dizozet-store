@@ -59,63 +59,64 @@ export default function CartDrawer() {
         onClick={() => setIsCartOpen(false)}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col">
           
           {/* Header */}
-          <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#a1e3d8]/40 text-teal-800 flex items-center justify-center font-bold">
-                <ShoppingBag className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="font-extrabold text-slate-900 text-lg">Your Cart</h2>
-                <p className="text-xs text-slate-500 font-medium">
-                  {cart.length} {cart.length === 1 ? 'item' : 'items'} ready for instant delivery
-                </p>
-              </div>
+          <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+            <div className="flex items-center gap-2">
+              <ShoppingBag className="w-5 h-5 text-indigo-600" />
+              <h3 className="font-extrabold text-base text-slate-900">
+                Your Creator Cart ({cart.reduce((sum, item) => sum + (item.quantity || 1), 0)})
+              </h3>
             </div>
             <button
               onClick={() => setIsCartOpen(false)}
-              className="p-2 text-slate-400 hover:text-slate-700 hover:bg-white rounded-xl transition-all"
+              className="p-1.5 rounded-xl hover:bg-slate-200 text-slate-500 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Cart Items List */}
-          <div className="flex-1 overflow-y-auto p-5 divide-y divide-slate-100">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-5">
             {cart.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center py-12">
-                <div className="w-20 h-20 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
-                  <ShoppingBag className="w-10 h-10" />
+              <div className="text-center py-12 space-y-3">
+                <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto border border-indigo-200">
+                  <ShoppingBag className="w-8 h-8" />
                 </div>
-                <h3 className="font-bold text-slate-800 text-lg mb-1">Your cart is empty</h3>
-                <p className="text-sm text-slate-500 max-w-xs mb-6">
-                  Explore our reels bundles and digital products.
+                <h4 className="font-bold text-slate-900 text-base">Your cart is empty</h4>
+                <p className="text-xs text-slate-500 max-w-xs mx-auto">
+                  Pick your favorite viral reel bundle or get the All-in-One Pass to supercharge your social growth.
                 </p>
                 <button
                   onClick={() => setIsCartOpen(false)}
-                  className="px-6 py-2.5 bg-slate-900 text-white font-bold text-sm rounded-xl transition-all"
+                  className="mt-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-colors"
                 >
-                  Start Shopping
+                  Browse Bundles
                 </button>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-3.5">
                 {cart.map((item) => (
-                  <div key={item.id} className="pt-4 first:pt-0 flex gap-3.5 group">
-                    <img
-                      src={item.thumbnail}
-                      alt={item.title}
-                      className="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0 border border-slate-200"
-                      onError={(e) => {
-                        e.target.src = 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=200&q=80';
-                      }}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-1 mb-1">
-                        <h4 className="text-xs sm:text-sm font-bold text-slate-800 line-clamp-1 group-hover:text-teal-700 transition-colors">
+                  <div
+                    key={item.id}
+                    className="flex gap-3 p-3 bg-white border border-slate-200 rounded-2xl shadow-xs"
+                  >
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-900 overflow-hidden shrink-0">
+                      <img
+                        src={item.thumbnail}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.target.src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&q=80';
+                        }}
+                      />
+                    </div>
+
+                    <div className="flex-1 flex flex-col justify-between min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug">
                           {item.title}
                         </h4>
                         <button
@@ -128,7 +129,7 @@ export default function CartDrawer() {
                       </div>
 
                       {item.planName && (
-                        <div className="text-[11px] font-semibold text-teal-800 bg-slate-100 inline-block px-2 py-0.5 rounded mb-1.5">
+                        <div className="text-[11px] font-semibold text-indigo-800 bg-indigo-50 inline-block px-2 py-0.5 rounded mb-1.5 self-start">
                           {item.planName}
                         </div>
                       )}
@@ -188,10 +189,10 @@ export default function CartDrawer() {
                   <form onSubmit={handleApplyCoupon} className="flex gap-2">
                     <input
                       type="text"
-                      placeholder="Coupon Code (e.g. DIZO85)"
+                      placeholder="Coupon Code (e.g. NOVA90)"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                      className="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl font-mono font-bold uppercase focus:outline-none focus:border-teal-500"
+                      className="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl font-mono font-bold uppercase focus:outline-none focus:border-indigo-500"
                     />
                     <button
                       type="submit"
@@ -202,7 +203,7 @@ export default function CartDrawer() {
                   </form>
                 )}
                 {couponMsg && (
-                  <p className="text-[11px] font-semibold text-teal-700">{couponMsg}</p>
+                  <p className="text-[11px] font-semibold text-indigo-700">{couponMsg}</p>
                 )}
               </div>
 
@@ -222,7 +223,7 @@ export default function CartDrawer() {
                 )}
                 <div className="flex justify-between">
                   <span>Instant Delivery Fee</span>
-                  <span className="text-emerald-700 font-bold uppercase text-[11px]">FREE (Instant)</span>
+                  <span className="text-emerald-700 font-bold uppercase text-[11px]">FREE (Google Drive)</span>
                 </div>
                 <div className="flex justify-between text-base font-black text-slate-900 pt-2 border-t border-slate-200">
                   <span>Total Amount</span>
@@ -236,7 +237,7 @@ export default function CartDrawer() {
               <div className="space-y-2">
                 <button
                   onClick={handleProceedToCheckout}
-                  className="w-full py-3.5 px-4 bg-[#a1e3d8] hover:bg-[#7be0d2] text-slate-900 font-black text-sm rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 active:scale-98"
+                  className="w-full py-3.5 px-4 bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-sm rounded-xl shadow-md shadow-orange-500/30 transition-all flex items-center justify-center gap-2 active:scale-98"
                 >
                   <span>Proceed to Checkout</span>
                   <ArrowRight className="w-4 h-4" />
@@ -244,7 +245,7 @@ export default function CartDrawer() {
 
                 <div className="flex items-center justify-center gap-2 text-[11px] text-slate-500">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Instant Access & Replacement Guarantee</span>
+                  <span>Instant Google Drive Delivery Guaranteed</span>
                 </div>
               </div>
 

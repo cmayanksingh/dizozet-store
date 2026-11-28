@@ -1,174 +1,173 @@
 import React, { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
-  ShoppingBag, 
+  ShoppingCart, 
   Search, 
-  User, 
   Menu, 
   X, 
-  Tv, 
-  Film, 
-  Download, 
-  Sparkles,
-  ChevronRight
+  ArrowRight
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export default function Navbar() {
   const { cartCount, setIsCartOpen, setIsSearchOpen, storeConfig } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleNavClick = (e, path) => {
+    if (path.includes('#')) {
+      e.preventDefault();
+      const [route, hash] = path.split('#');
+      if (location.pathname !== '/' && route === '/') {
+        navigate('/');
+        setTimeout(() => {
+          document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+        }, 150);
+      } else {
+        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+      }
+      setMobileMenuOpen(false);
+    } else {
+      setMobileMenuOpen(false);
+    }
+  };
 
   const navLinks = [
     { name: 'Home', path: '/' },
-    { name: 'Reels Bundles', path: '/reels-bundles', icon: Film },
-    { name: 'Digital Products', path: '/digital-products', icon: Download },
+    { name: 'Shop', path: '/shop' },
+    { name: 'Reels Feed', path: '/reels-bundles' },
+    { name: 'Blog', path: '/#creator-proof' },
+    { name: 'Resell & Earn', path: '/#dizozet-plans' },
+    { name: 'My Orders', path: '/my-orders' },
+    { name: 'About Us', path: '/#why-us' },
   ];
 
-  const showBanner = storeConfig?.isBannerActive !== false && storeConfig?.announcementText;
-
   return (
-    <div className="sticky top-0 z-40">
-      {/* Dynamic Announcement Bar */}
-      {showBanner && (
-        <div className="bg-slate-900 text-white text-[11px] sm:text-xs font-bold py-1.5 px-4 text-center border-b border-slate-800 flex items-center justify-center gap-2">
-          <span>{storeConfig.announcementText}</span>
-          <a
-            href={`https://wa.me/91${(storeConfig.whatsappNumber || '7895768118').replace(/[^0-9]/g, '')}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[#a1e3d8] hover:underline hidden sm:inline ml-2"
-          >
-            WhatsApp Support: +91 {storeConfig.whatsappNumber || '7895768118'}
-          </a>
-        </div>
-      )}
-
-      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 sm:h-20">
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-[0_2px_10px_rgba(20,10,50,0.03)]">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-[66px] sm:h-[74px] gap-2 sm:gap-4">
           
-          {/* Logo: Dizozet */}
-          <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-slate-900 border border-slate-800 p-0.5 sm:p-1 flex items-center justify-center shadow-xs sm:shadow-sm group-hover:scale-105 transition-transform overflow-hidden">
-              <img src="/images/dizozet-logo.png" alt="Dizozet Logo" className="w-full h-full object-contain" onError={(e) => { e.target.src = '/images/dizozet-logo.jpg'; }} />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 group-hover:text-teal-700 transition-colors">
-                Dizo<span className="text-teal-600">zet</span>
+          {/* Logo & Store Name */}
+          <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black border border-slate-800 flex items-center justify-center shrink-0 shadow-sm shadow-orange-500/20 group-hover:scale-105 transition-transform overflow-hidden">
+              <span className="text-white font-black text-xs tracking-tighter">
+                <span className="text-[#a1e3d8]">D</span><span className="text-orange-500">z</span>
               </span>
-              <span className="text-[8px] sm:text-[10px] tracking-wider uppercase font-semibold text-slate-400 -mt-0.5 sm:-mt-1">
-                Digital Store
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-black text-[14px] sm:text-[17px] text-slate-950 tracking-tight leading-tight whitespace-nowrap">
+                Dizozet
+              </span>
+              <span className="text-[9px] sm:text-[11px] font-medium text-slate-500 tracking-tight whitespace-nowrap">
+                Premium Digital Products &amp; Reels Vault
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-2">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.path}
-                to={link.path}
-                className={({ isActive }) =>
-                  `px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${
+          {/* Desktop Navigation with active Underline */}
+          <nav className="hidden lg:flex items-center gap-7">
+            {navLinks.map((link) => {
+              const isActive = location.pathname === link.path || (link.path === '/' && location.pathname === '/');
+              return (
+                <Link
+                  key={link.name}
+                  to={link.path}
+                  onClick={(e) => handleNavClick(e, link.path)}
+                  className={`text-[15px] font-bold transition-all relative py-1 ${
                     isActive
-                      ? 'text-teal-900 bg-[#a1e3d8]/30 font-bold border border-[#a1e3d8]/60'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                  }`
-                }
-              >
-                {link.name}
-              </NavLink>
-            ))}
+                      ? 'text-slate-950'
+                      : 'text-slate-600 hover:text-orange-600'
+                  }`}
+                >
+                  {link.name}
+                  {isActive && (
+                    <span className="absolute bottom-[-4px] left-0 right-0 h-[2.5px] bg-gradient-to-r from-orange-500 to-amber-500 rounded-full" />
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
-          {/* Right Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-3">
-            {/* Search Trigger (Just the search logo, no Ctrl+K) */}
+          {/* Right Action Bar (Search & Cart) */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            
+            {/* Search Input Pill */}
+            <div 
+              onClick={() => setIsSearchOpen(true)}
+              className="relative hidden sm:flex items-center bg-slate-50 hover:bg-orange-50/40 focus-within:bg-white border border-slate-200 rounded-full pl-3.5 pr-3 py-1 cursor-pointer transition-all w-48 lg:w-56"
+            >
+              <Search className="w-4 h-4 text-orange-500 shrink-0 mr-2" />
+              <input
+                type="text"
+                readOnly
+                placeholder="Search bundles..."
+                className="w-full bg-transparent text-[13px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none cursor-pointer"
+              />
+            </div>
+
+            {/* Mobile Search Button */}
             <button
               onClick={() => setIsSearchOpen(true)}
-              className="flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg sm:rounded-xl transition-all"
-              title="Search products"
+              className="sm:hidden w-9 h-9 rounded-xl bg-orange-50 text-orange-600 border border-orange-200/60 flex items-center justify-center active:scale-95 transition-transform"
             >
-              <Search className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Search className="w-4 h-4" />
             </button>
 
-            {/* My Orders / Account */}
-            <Link
-              to="/orders"
-              className="hidden sm:flex items-center gap-1.5 px-3 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all text-sm font-medium"
-              title="My Orders & Downloads"
-            >
-              <User className="w-4 h-4" />
-              <span>My Orders</span>
-            </Link>
-
-            {/* Cart Button */}
+            {/* Cart Button with Circular Badge */}
             <button
               onClick={() => setIsCartOpen(true)}
-              className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 bg-slate-100 hover:bg-[#a1e3d8]/30 text-slate-800 rounded-lg sm:rounded-xl transition-all border border-slate-200 active:scale-95"
-              title="Shopping Cart"
+              className="px-3.5 sm:px-4 h-9 sm:h-10 rounded-full bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 flex items-center gap-2 transition-all relative shrink-0 group active:scale-95"
+              aria-label="Cart"
             >
-              <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 bg-[#a1e3d8] text-slate-900 text-[9px] sm:text-[11px] font-extrabold w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center shadow-xs sm:shadow-md border border-white">
-                  {cartCount}
+              <div className="relative">
+                <ShoppingCart className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-orange-600 group-hover:scale-110 transition-transform" />
+                <span className="absolute -top-1.5 -right-2 w-4 h-4 rounded-full bg-orange-600 text-white text-[10px] font-black flex items-center justify-center shadow-xs">
+                  {cartCount > 0 ? cartCount : 1}
                 </span>
-              )}
+              </div>
+              <span className="text-xs sm:text-sm font-bold text-slate-800">Cart</span>
             </button>
 
-            {/* Mobile Hamburger Button */}
+            {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg"
+              className="lg:hidden w-9 h-9 rounded-xl border border-slate-200 text-slate-900 flex items-center justify-center hover:bg-slate-100 active:scale-95"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
+
           </div>
+
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-b border-slate-200 shadow-xl px-4 pt-2 pb-6 animate-fadeIn">
-          <div className="flex flex-col gap-1.5">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.path}
-                to={link.path}
-                onClick={() => setMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  `px-4 py-3 rounded-xl text-sm font-semibold flex items-center justify-between ${
-                    isActive
-                      ? 'text-teal-900 bg-[#a1e3d8]/30 font-bold border border-[#a1e3d8]/50'
-                      : 'text-slate-700 hover:bg-slate-50'
-                  }`
-                }
-              >
-                <span className="flex items-center gap-3">
-                  {link.icon && <link.icon className="w-5 h-5 text-teal-600" />}
-                  {link.name}
-                </span>
-                <ChevronRight className="w-4 h-4 text-slate-300" />
-              </NavLink>
-            ))}
-
-            <div className="border-t border-slate-100 my-2 pt-2 flex flex-col gap-2">
-              <Link
-                to="/orders"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-4 py-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-between"
-              >
-                <span className="flex items-center gap-3">
-                  <User className="w-5 h-5 text-slate-400" />
-                  My Orders & Downloads
-                </span>
-                <ChevronRight className="w-4 h-4 text-slate-300" />
-              </Link>
-            </div>
+        <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-2 shadow-xl animate-fadeIn">
+          {navLinks.map((link) => (
+            <Link
+              key={link.name}
+              to={link.path}
+              onClick={(e) => handleNavClick(e, link.path)}
+              className="flex items-center justify-between p-2.5 rounded-xl font-bold text-sm text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+            >
+              <span>{link.name}</span>
+              <ArrowRight className="w-4 h-4 text-slate-400" />
+            </Link>
+          ))}
+          <div className="pt-2 border-t border-slate-100">
+            <a
+              href="https://wa.me/917895768118?text=Hi%20Dizozet%2C%20I%20want%20to%20order"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-2.5 px-4 bg-[#a1e3d8] hover:bg-[#7be0d2] text-teal-950 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs"
+            >
+              <span>WhatsApp Instant Support (7895768118)</span>
+            </a>
           </div>
         </div>
       )}
     </header>
-    </div>
   );
 }

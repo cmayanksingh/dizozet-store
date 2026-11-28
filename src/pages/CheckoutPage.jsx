@@ -9,7 +9,8 @@ import {
   Check, 
   AlertCircle,
   Tag,
-  Trash2
+  Trash2,
+  MessageCircle
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import confetti from 'canvas-confetti';
@@ -149,6 +150,12 @@ export default function CheckoutPage() {
     }
   };
 
+  const handleWhatsAppOrder = () => {
+    const itemsList = cart.map(i => `• ${i.title} (${storeConfig.currencySymbol}${i.price})`).join('\n');
+    const msg = `Hi Dizozet! I want to complete my order:\n\n*Items:*\n${itemsList}\n\n*Total:* ${storeConfig.currencySymbol}${Number(finalTotal).toFixed(2)}\n*Name:* ${customer.name || 'Customer'}\n*Email:* ${customer.email || 'Not provided'}\n*Phone:* ${customer.phone || 'Not provided'}\n\nPlease share UPI QR / payment details for instant Google Drive delivery!`;
+    window.open(`https://wa.me/917895768118?text=${encodeURIComponent(msg)}`, '_blank');
+  };
+
   const cleanPhoneDigits = (customer.phone || '').replace(/\D/g, '').replace(/^91/, '').slice(0, 10);
 
   return (
@@ -266,23 +273,38 @@ export default function CheckoutPage() {
               </div>
 
               {/* Pay Button Directly Under Form */}
-              <div className="pt-2 space-y-2.5">
+              <div className="pt-2 space-y-3">
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="w-full py-4 px-6 bg-[#a1e3d8] hover:bg-[#88dacd] text-slate-950 font-black text-sm sm:text-base rounded-2xl shadow-md shadow-[#a1e3d8]/40 border border-[#88dacd] transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
+                  className="w-full py-4 px-6 bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-sm sm:text-base rounded-2xl shadow-lg shadow-orange-500/25 border border-orange-400 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   {isProcessing ? (
                     <span className="flex items-center gap-2">
-                      <span className="w-4 h-4 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
+                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       Connecting Cashfree Gateway...
                     </span>
                   ) : (
                     <>
-                      <Lock className="w-4 h-4 text-slate-950" />
+                      <Lock className="w-4 h-4 text-white" />
                       <span>Pay {storeConfig.currencySymbol}{Number(finalTotal).toFixed(2)} via Cashfree (Instant Access)</span>
                     </>
                   )}
+                </button>
+
+                <div className="relative flex py-1 items-center">
+                  <div className="flex-grow border-t border-slate-200"></div>
+                  <span className="flex-shrink mx-3 text-[11px] font-bold text-slate-400 uppercase">OR PAY VIA UPI / WHATSAPP</span>
+                  <div className="flex-grow border-t border-slate-200"></div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleWhatsAppOrder}
+                  className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4 fill-white" />
+                  <span>⚡ Instant Order on WhatsApp (7895768118)</span>
                 </button>
 
                 <div className="flex items-center justify-center gap-1.5 text-xs text-slate-500 font-medium text-center">
@@ -422,46 +444,63 @@ export default function CheckoutPage() {
           </div>
 
           {/* Desktop Right Column Pay Button */}
-          <button
-            type="submit"
-            disabled={isProcessing}
-            className="hidden lg:flex w-full py-4 px-6 bg-[#a1e3d8] hover:bg-[#88dacd] text-slate-950 font-black text-base rounded-2xl shadow-md shadow-[#a1e3d8]/40 border border-[#88dacd] transition-all items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
-          >
-            {isProcessing ? (
-              <span className="flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
-                Connecting Cashfree Gateway...
-              </span>
-            ) : (
-              <>
-                <Lock className="w-4 h-4 text-slate-950" />
-                <span>Pay {storeConfig.currencySymbol}{Number(finalTotal).toFixed(2)} via Cashfree (Instant Access)</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* Mobile Fixed Bottom Pay Bar (Always Fixed at Phone Bottom) */}
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.15)]">
-          <div className="max-w-md mx-auto space-y-1.5">
+          <div className="hidden lg:block space-y-2.5">
             <button
               type="submit"
               disabled={isProcessing}
-              className="w-full py-3.5 px-4 bg-[#a1e3d8] hover:bg-[#88dacd] text-slate-950 font-black text-sm sm:text-base rounded-2xl shadow-lg shadow-teal-500/20 border border-[#88dacd] transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="w-full py-4 px-6 bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-base rounded-2xl shadow-lg shadow-orange-500/25 border border-orange-400 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {isProcessing ? (
                 <span className="flex items-center gap-2">
-                  <span className="w-4 h-4 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
-                  Connecting Gateway...
+                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Connecting Cashfree Gateway...
                 </span>
               ) : (
                 <>
-                  <Lock className="w-4 h-4 text-slate-950" />
-                  <span>Pay {storeConfig.currencySymbol}{Number(finalTotal).toFixed(2)} via Cashfree (Instant Access)</span>
+                  <Lock className="w-4 h-4 text-white" />
+                  <span>Pay {storeConfig.currencySymbol}{Number(finalTotal).toFixed(2)} via Cashfree</span>
                 </>
               )}
             </button>
-            <div className="flex items-center justify-center gap-1.5 text-[10.5px] text-slate-500 font-semibold text-center">
+            <button
+              type="button"
+              onClick={handleWhatsAppOrder}
+              className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer"
+            >
+              <MessageCircle className="w-3.5 h-3.5 fill-white" />
+              <span>Instant Order via WhatsApp (+91 78957 68118)</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Fixed Bottom Pay Bar (Always Fixed at Phone Bottom) */}
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5 shadow-[0_-8px_30px_rgba(0,0,0,0.15)]">
+          <div className="max-w-md mx-auto space-y-1.5">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="submit"
+                disabled={isProcessing}
+                className="py-3 px-3 bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 cursor-pointer"
+              >
+                {isProcessing ? (
+                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <>
+                    <Lock className="w-3.5 h-3.5 text-white" />
+                    <span>Pay {storeConfig.currencySymbol}{Number(finalTotal).toFixed(2)}</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleWhatsAppOrder}
+                className="py-3 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer"
+              >
+                <MessageCircle className="w-3.5 h-3.5 fill-white" />
+                <span>WhatsApp Order</span>
+              </button>
+            </div>
+            <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-500 font-semibold text-center">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span>Instant Google Drive Delivery • 256-bit SSL Security</span>
             </div>

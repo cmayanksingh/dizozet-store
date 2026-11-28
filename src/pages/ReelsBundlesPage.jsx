@@ -179,7 +179,7 @@ export default function ReelsBundlesPage() {
         </p>
         <div className="flex items-center gap-3">
           <span className="bg-[#a1e3d8]/40 text-teal-900 px-2 py-0.5 rounded font-bold text-[10px] sm:text-xs">
-            All 132 Vaultzet Bundles Included
+            All 132 Dizozet Bundles Included
           </span>
         </div>
       </div>
