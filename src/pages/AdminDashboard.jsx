@@ -2425,7 +2425,7 @@ export default function AdminDashboard() {
           {effectiveTab === 'reviews' && (
             <div className="space-y-6">
               
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
                   <h3 className="text-lg font-black tracking-tight">Customer Testimonials & Ratings</h3>
                   <p className={`text-xs ${textMuted}`}>
@@ -2435,7 +2435,7 @@ export default function AdminDashboard() {
 
                 <button
                   onClick={() => setIsAddReviewModalOpen(true)}
-                  className="px-4 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+                  className="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" /> + Add Customer Review
                 </button>
@@ -2521,7 +2521,7 @@ export default function AdminDashboard() {
           {effectiveTab === 'coupons' && (
             <div className="space-y-6">
               
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
                 <div>
                   <h3 className="text-lg font-black tracking-tight">Discount Coupons & Offers</h3>
                   <p className={`text-xs ${textMuted}`}>
@@ -2531,7 +2531,7 @@ export default function AdminDashboard() {
 
                 <button
                   onClick={() => setIsAddCouponModalOpen(true)}
-                  className="px-4 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+                  className="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" /> + Create Coupon Code
                 </button>
@@ -4496,8 +4496,8 @@ export default function AdminDashboard() {
       {/* MODAL: ADD / EDIT REVIEW                             */}
       {/* ==================================================== */}
       {(isAddReviewModalOpen || editingReview) && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`rounded-3xl max-w-md w-full shadow-2xl border p-6 sm:p-8 space-y-4 animate-fadeIn text-xs ${bgCard}`}>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+          <div className={`rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl border p-4 sm:p-7 space-y-4 animate-fadeIn text-xs ${bgCard}`}>
             
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <h3 className="font-black text-base">
@@ -4631,8 +4631,8 @@ export default function AdminDashboard() {
       {/* MODAL: ADD / EDIT COUPON                             */}
       {/* ==================================================== */}
       {(isAddCouponModalOpen || editingCoupon) && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`rounded-3xl max-w-md w-full shadow-2xl border p-6 sm:p-8 space-y-4 animate-fadeIn text-xs ${bgCard}`}>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+          <div className={`rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl border p-4 sm:p-7 space-y-4 animate-fadeIn text-xs ${bgCard}`}>
             
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <h3 className="font-black text-base">
@@ -4753,8 +4753,8 @@ export default function AdminDashboard() {
       {/* MODAL: CREATE MANUAL ORDER                           */}
       {/* ==================================================== */}
       {isManualOrderModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`rounded-3xl max-w-md w-full shadow-2xl border p-6 sm:p-8 space-y-4 animate-fadeIn text-xs ${bgCard}`}>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+          <div className={`rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl border p-4 sm:p-7 space-y-4 animate-fadeIn text-xs ${bgCard}`}>
             
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <h3 className="font-black text-base">
