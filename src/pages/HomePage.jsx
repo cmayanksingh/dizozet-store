@@ -104,7 +104,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="space-y-6 sm:space-y-10 pb-16">
+    <div className="space-y-6 sm:space-y-10 pb-24 sm:pb-16">
       
       {/* ========================================================
           TOP DEAL BANNER (Exact Match with Screenshot)

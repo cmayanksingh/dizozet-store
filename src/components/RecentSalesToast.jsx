@@ -115,7 +115,7 @@ export default function RecentSalesToast() {
 
   return (
     <div
-      className={`fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-40 max-w-[260px] sm:max-w-sm transition-all duration-500 ease-out transform ${
+      className={`fixed bottom-20 left-3 sm:bottom-4 sm:left-4 z-40 max-w-[260px] sm:max-w-sm transition-all duration-500 ease-out transform ${
         isVisible ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-8 opacity-0 scale-95 pointer-events-none'
       }`}
     >

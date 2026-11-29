@@ -9,7 +9,7 @@ export default function WhatsAppWidget() {
   const whatsappUrl = "https://wa.me/917895768118?text=Hi%20Dizozet%2C%20I%20want%20to%20order%20reels%20bundles";
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end gap-2.5">
+    <div className="hidden md:flex fixed bottom-6 right-6 z-50 flex-col items-end gap-2.5">
       
       {/* "Need Instant Help?" Toast Bubble (Matches Screenshot) */}
       {showToast && (

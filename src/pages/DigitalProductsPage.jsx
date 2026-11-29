@@ -51,7 +51,7 @@ export default function DigitalProductsPage() {
   }, [digitalProducts, selectedCategory, searchQuery, sortBy]);
 
   return (
-    <div className="space-y-6 sm:space-y-10 pb-12 sm:pb-20">
+    <div className="space-y-6 sm:space-y-10 pb-24 sm:pb-20">
       
       {/* 1. HERO HEADER */}
       <section className="bg-gradient-to-b from-[#f0fdfa] via-white to-[#FAFAFA] border-b border-slate-200/80 pt-6 pb-8 sm:pt-12 sm:pb-14">

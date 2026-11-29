@@ -177,7 +177,7 @@ export default function ProductDetailPage() {
   );
 
   return (
-    <div className="pb-12 sm:pb-20 pt-4 sm:pt-6 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-12">
+    <div className="pb-24 sm:pb-20 pt-4 sm:pt-6 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-12">
       
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-slate-500">

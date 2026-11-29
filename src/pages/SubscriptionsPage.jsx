@@ -52,7 +52,7 @@ export default function SubscriptionsPage() {
   }, [subscriptions, selectedCategory, searchQuery, sortBy]);
 
   return (
-    <div className="pb-12 sm:pb-20 pt-4 sm:pt-8 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-8">
+    <div className="pb-24 sm:pb-20 pt-4 sm:pt-8 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-8">
       
       {/* Header Banner */}
       <div className="relative rounded-2xl sm:rounded-3xl bg-slate-900 p-5 sm:p-8 md:p-12 text-white shadow-xl overflow-hidden border border-slate-800">

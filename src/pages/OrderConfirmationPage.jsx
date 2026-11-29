@@ -171,7 +171,7 @@ export default function OrderConfirmationPage() {
   };
 
   return (
-    <div className="pb-12 sm:pb-20 pt-4 sm:pt-8 max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-8 print:p-0">
+    <div className="pb-24 sm:pb-20 pt-4 sm:pt-8 max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-8 print:p-0">
       
       {/* Top Success Card */}
       <div className="bg-gradient-to-r from-emerald-500 via-green-500 to-teal-500 rounded-2xl sm:rounded-3xl p-5 sm:p-10 text-white shadow-xl text-center space-y-2.5 sm:space-y-3 relative overflow-hidden print:bg-none print:text-black print:border">

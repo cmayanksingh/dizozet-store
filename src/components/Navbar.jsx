@@ -56,10 +56,10 @@ export default function Navbar() {
               </span>
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-black text-[14px] sm:text-[17px] text-slate-950 tracking-tight leading-tight whitespace-nowrap">
+              <span className="font-black text-[15px] sm:text-[17px] text-slate-950 tracking-tight leading-tight whitespace-nowrap">
                 Dizozet
               </span>
-              <span className="text-[9px] sm:text-[11px] font-medium text-slate-500 tracking-tight whitespace-nowrap">
+              <span className="hidden sm:inline text-[9px] sm:text-[11px] font-medium text-slate-500 tracking-tight whitespace-nowrap">
                 Premium Digital Products &amp; Reels Vault
               </span>
             </div>
@@ -122,9 +122,11 @@ export default function Navbar() {
             >
               <div className="relative">
                 <ShoppingCart className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-orange-600 group-hover:scale-110 transition-transform" />
-                <span className="absolute -top-1.5 -right-2 w-4 h-4 rounded-full bg-orange-600 text-white text-[10px] font-black flex items-center justify-center shadow-xs">
-                  {cartCount > 0 ? cartCount : 1}
-                </span>
+                {cartCount > 0 && (
+                  <span className="absolute -top-1.5 -right-2 w-4 h-4 rounded-full bg-orange-600 text-white text-[10px] font-black flex items-center justify-center shadow-xs">
+                    {cartCount}
+                  </span>
+                )}
               </div>
               <span className="text-xs sm:text-sm font-bold text-slate-800">Cart</span>
             </button>

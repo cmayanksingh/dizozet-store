@@ -65,13 +65,13 @@ export default function SearchModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto p-4 sm:p-6 md:p-20 flex justify-center items-start">
+    <div className="fixed inset-0 z-50 overflow-y-auto p-2.5 sm:p-6 md:p-20 flex justify-center items-start">
       <div 
         className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
         onClick={() => setIsSearchOpen(false)}
       />
 
-      <div className="relative bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-100 z-10 animate-scaleUp">
+      <div className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-100 z-10 animate-scaleUp">
         
         {/* Search Input Bar */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center gap-3">
