@@ -538,19 +538,100 @@ export default function AdminDashboard() {
     isActive: true
   });
 
+  // Helper for datetime-local input
+  const getLocalDateTimeString = (d = new Date()) => {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
   // Manual Order Form
-  const [manualOrderForm, setManualOrderForm] = useState({
+  const [manualOrderForm, setManualOrderForm] = useState(() => ({
     customerName: '',
     customerEmail: '',
     customerPhone: '+91 ',
     customerCity: '',
+    orderDate: getLocalDateTimeString(),
+    selectedProductId: '',
     itemTitle: '',
     itemType: 'reels-bundle',
     itemPrice: 99,
+    thumbnail: '',
+    googleDriveLink: '',
     paymentMethod: 'UPI / WhatsApp Pay',
     paymentStatus: 'Paid',
     orderStatus: 'Delivered'
-  });
+  }));
+
+  // Product Search Picker for Manual Order
+  const [isProductPickerOpen, setIsProductPickerOpen] = useState(false);
+  const [productPickerSearch, setProductPickerSearch] = useState('');
+
+  // Combined searchable catalog list for manual order picker
+  const allCatalogProducts = useMemo(() => {
+    const list = [];
+    
+    // 1. All-in-One Plans
+    const plan = storeConfig?.allInOnePlan || {};
+    list.push({
+      id: 'all-personal-pass',
+      title: plan.personalTitle || 'All Bundles – Personal Lifetime Access Pass',
+      type: 'reels-bundle',
+      price: plan.personalPrice ?? 549,
+      category: 'All-in-One Pass',
+      thumbnail: '/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg',
+      googleDriveLink: 'https://drive.google.com'
+    });
+    list.push({
+      id: 'all-reseller-pass',
+      title: plan.resellerTitle || 'All Bundles – Commercial Reseller License Pass',
+      type: 'reels-bundle',
+      price: plan.resellerPrice ?? 999,
+      category: 'Commercial MRR Pass',
+      thumbnail: '/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg',
+      googleDriveLink: 'https://drive.google.com'
+    });
+
+    // 2. Reels Bundles
+    (reelsBundles || []).forEach(b => {
+      list.push({
+        id: b.id,
+        title: b.title,
+        type: 'reels-bundle',
+        price: b.price || b.personalPrice || 99,
+        category: b.category || 'Reels Bundle',
+        thumbnail: b.thumbnail || b.image,
+        googleDriveLink: b.googleDriveLink
+      });
+    });
+
+    // 3. Digital Products
+    (digitalProducts || []).forEach(d => {
+      list.push({
+        id: d.id,
+        title: d.title,
+        type: 'digital-product',
+        price: d.price || (d.plans && d.plans[0] ? d.plans[0].price : 99),
+        category: d.category || 'Digital Product',
+        thumbnail: d.thumbnail,
+        googleDriveLink: d.googleDriveLink
+      });
+    });
+
+    // 4. Subscriptions
+    (subscriptions || []).forEach(s => {
+      list.push({
+        id: s.id,
+        title: s.title,
+        type: 'subscription',
+        price: s.price || (s.plans && s.plans[0] ? s.plans[0].price : 499),
+        category: s.category || 'Subscription',
+        thumbnail: s.thumbnail,
+        googleDriveLink: s.googleDriveLink
+      });
+    });
+
+    return list;
+  }, [reelsBundles, digitalProducts, subscriptions, storeConfig?.allInOnePlan]);
 
   const showNotification = (msg) => {
     setSuccessToast(msg);
@@ -1019,9 +1100,17 @@ export default function AdminDashboard() {
   // Manual Order Save
   const handleSaveManualOrder = (e) => {
     e.preventDefault();
+    if (!manualOrderForm.itemTitle.trim()) {
+      alert('Please select or enter the product bought.');
+      return;
+    }
+
+    const saleDate = manualOrderForm.orderDate ? new Date(manualOrderForm.orderDate).toISOString() : new Date().toISOString();
+    const orderTotal = Number(manualOrderForm.itemPrice) || 99;
+
     const newOrd = {
       orderId: 'ORD-' + Math.floor(10000 + Math.random() * 90000),
-      date: new Date().toISOString(),
+      date: saleDate,
       customer: {
         name: manualOrderForm.customerName || 'Customer',
         email: manualOrderForm.customerEmail || 'customer@gmail.com',
@@ -1030,27 +1119,30 @@ export default function AdminDashboard() {
       },
       items: [
         {
-          id: `item-${Date.now()}`,
+          id: manualOrderForm.selectedProductId || `item-${Date.now()}`,
+          productId: manualOrderForm.selectedProductId || '',
           title: manualOrderForm.itemTitle || '222K+ Viral Reels Bundle Pack',
-          type: manualOrderForm.itemType,
-          price: Number(manualOrderForm.itemPrice) || 99,
+          type: manualOrderForm.itemType || 'reels-bundle',
+          price: orderTotal,
           quantity: 1,
-          thumbnail: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80',
+          thumbnail: manualOrderForm.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80',
+          googleDriveLink: manualOrderForm.googleDriveLink || 'https://drive.google.com',
           deliveryInfo: 'Instant Google Drive Delivery'
         }
       ],
-      subtotal: Number(manualOrderForm.itemPrice) || 199,
+      subtotal: orderTotal,
       discount: 0,
-      total: Number(manualOrderForm.itemPrice) || 199,
-      paymentMethod: manualOrderForm.paymentMethod,
-      paymentStatus: manualOrderForm.paymentStatus,
-      orderStatus: manualOrderForm.orderStatus,
+      total: orderTotal,
+      paymentMethod: manualOrderForm.paymentMethod || 'UPI / WhatsApp Pay',
+      paymentStatus: manualOrderForm.paymentStatus || 'Paid',
+      orderStatus: manualOrderForm.orderStatus || 'Delivered',
       transactionId: 'MANUAL-' + Date.now().toString(36).toUpperCase()
     };
 
     addManualOrder(newOrd);
-    showNotification(`Manual order ${newOrd.orderId} created!`);
+    showNotification(`Manual order ${newOrd.orderId} created for date ${new Date(saleDate).toLocaleDateString()}!`);
     setIsManualOrderModalOpen(false);
+    setIsProductPickerOpen(false);
   };
 
   // Helper classes for dark vs light
@@ -5556,21 +5648,58 @@ export default function AdminDashboard() {
       {/* ==================================================== */}
       {isManualOrderModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
-          <div className={`rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl border p-4 sm:p-7 space-y-4 animate-fadeIn text-xs ${bgCard}`}>
+          <div className={`rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border p-4 sm:p-7 space-y-4 animate-fadeIn text-xs ${bgCard}`}>
             
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-              <h3 className="font-black text-base">
-                + Create Manual Customer Order
+              <h3 className="font-black text-base flex items-center gap-2">
+                <ShoppingCart className="w-4 h-4 text-emerald-400" />
+                <span>+ Create Manual Customer Order</span>
               </h3>
               <button
-                onClick={() => setIsManualOrderModalOpen(false)}
+                type="button"
+                onClick={() => { setIsManualOrderModalOpen(false); setIsProductPickerOpen(false); }}
                 className="p-1 text-slate-400 hover:text-white"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveManualOrder} className="space-y-3">
+            <form onSubmit={handleSaveManualOrder} className="space-y-3.5">
+              
+              {/* Sale Date & Time */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-extrabold uppercase text-amber-400">Sale Date & Time (Order Date)</label>
+                  <div className="flex items-center gap-1.5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setManualOrderForm(prev => ({ ...prev, orderDate: getLocalDateTimeString() }))}
+                      className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer"
+                    >
+                      Now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const y = new Date(Date.now() - 86400000);
+                        setManualOrderForm(prev => ({ ...prev, orderDate: getLocalDateTimeString(y) }));
+                      }}
+                      className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer"
+                    >
+                      Yesterday
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="datetime-local"
+                  required
+                  value={manualOrderForm.orderDate}
+                  onChange={(e) => setManualOrderForm(prev => ({ ...prev, orderDate: e.target.value }))}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border font-bold ${inputBg}`}
+                />
+              </div>
+
+              {/* Customer Details */}
               <div>
                 <label className="block font-extrabold uppercase mb-1">Customer Name</label>
                 <input
@@ -5578,7 +5707,7 @@ export default function AdminDashboard() {
                   required
                   value={manualOrderForm.customerName}
                   onChange={(e) => setManualOrderForm(prev => ({ ...prev, customerName: e.target.value }))}
-                  placeholder="e.g. Vikramaditya"
+                  placeholder="e.g. Vikramaditya / Client Name"
                   className={`w-full px-4 py-2 rounded-xl border ${inputBg}`}
                 />
               </div>
@@ -5600,34 +5729,173 @@ export default function AdminDashboard() {
                     type="text"
                     value={manualOrderForm.customerCity}
                     onChange={(e) => setManualOrderForm(prev => ({ ...prev, customerCity: e.target.value }))}
+                    placeholder="e.g. Mumbai, Delhi"
                     className={`w-full px-3 py-2 rounded-xl border ${inputBg}`}
                   />
                 </div>
               </div>
 
+              {/* Product Item Selection with Search Catalog Button */}
               <div>
-                <label className="block font-extrabold uppercase mb-1">Product Title</label>
-                <input
-                  type="text"
-                  required
-                  value={manualOrderForm.itemTitle}
-                  onChange={(e) => setManualOrderForm(prev => ({ ...prev, itemTitle: e.target.value }))}
-                  placeholder="e.g. 222,000+ Viral Reels Bundle Mega Pack"
-                  className={`w-full px-4 py-2 rounded-xl border font-bold ${inputBg}`}
-                />
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block font-extrabold uppercase">Product Bought</label>
+                  <button
+                    type="button"
+                    onClick={() => setIsProductPickerOpen(!isProductPickerOpen)}
+                    className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-[11px] flex items-center gap-1 shadow-sm hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <Search className="w-3 h-3" />
+                    <span>{isProductPickerOpen ? 'Hide Search' : '🔍 Search & Select Item'}</span>
+                  </button>
+                </div>
+
+                {/* If already selected, show pill */}
+                {manualOrderForm.itemTitle && (
+                  <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {manualOrderForm.thumbnail && (
+                        <img
+                          src={manualOrderForm.thumbnail}
+                          alt=""
+                          className="w-9 h-9 rounded-lg object-cover bg-slate-900 border border-slate-700 shrink-0"
+                          onError={(e) => { e.target.style.display = 'none'; }}
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-bold text-xs truncate text-white">{manualOrderForm.itemTitle}</div>
+                        <div className="text-[10px] text-amber-400 font-semibold flex items-center gap-2">
+                          <span>Type: {manualOrderForm.itemType}</span>
+                          <span>•</span>
+                          <span>Amount: ₹{manualOrderForm.itemPrice}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setManualOrderForm(prev => ({ ...prev, selectedProductId: '', itemTitle: '', thumbnail: '' }));
+                        setIsProductPickerOpen(true);
+                      }}
+                      className="text-[10px] text-slate-400 hover:text-white underline shrink-0 cursor-pointer"
+                    >
+                      Change
+                    </button>
+                  </div>
+                )}
+
+                {/* Direct Title Input */}
+                {!manualOrderForm.itemTitle && (
+                  <input
+                    type="text"
+                    required
+                    value={manualOrderForm.itemTitle}
+                    onChange={(e) => setManualOrderForm(prev => ({ ...prev, itemTitle: e.target.value }))}
+                    placeholder="Click 'Search & Select Item' or type title manually..."
+                    className={`w-full px-4 py-2.5 rounded-xl border font-bold ${inputBg}`}
+                  />
+                )}
+
+                {/* Searchable Picker Dropdown */}
+                {isProductPickerOpen && (
+                  <div className="mt-2 p-3 rounded-2xl border border-amber-500/40 bg-slate-900 shadow-xl space-y-2 animate-fadeIn">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                      <input
+                        type="text"
+                        autoFocus
+                        placeholder="Search from 165+ bundles, passes & digital products..."
+                        value={productPickerSearch}
+                        onChange={(e) => setProductPickerSearch(e.target.value)}
+                        className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 font-semibold focus:outline-none focus:border-amber-400"
+                      />
+                      {productPickerSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setProductPickerSearch('')}
+                          className="absolute right-2.5 top-2.5 text-slate-400 hover:text-white"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Scrollable Products List */}
+                    <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1 divide-y divide-slate-800/60 no-scrollbar">
+                      {allCatalogProducts
+                        .filter(p => !productPickerSearch || p.title.toLowerCase().includes(productPickerSearch.toLowerCase()) || (p.category && p.category.toLowerCase().includes(productPickerSearch.toLowerCase())))
+                        .slice(0, 35)
+                        .map((prod) => (
+                          <div
+                            key={prod.id}
+                            onClick={() => {
+                              setManualOrderForm(prev => ({
+                                ...prev,
+                                selectedProductId: prod.id,
+                                itemTitle: prod.title,
+                                itemType: prod.type,
+                                itemPrice: prod.price,
+                                thumbnail: prod.thumbnail,
+                                googleDriveLink: prod.googleDriveLink || ''
+                              }));
+                              setIsProductPickerOpen(false);
+                              setProductPickerSearch('');
+                            }}
+                            className="p-2 rounded-xl hover:bg-amber-500/10 hover:border hover:border-amber-500/30 transition-all cursor-pointer flex items-center justify-between gap-3 group"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={prod.thumbnail || '/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg'}
+                                alt=""
+                                className="w-8 h-8 rounded-lg object-cover bg-slate-950 border border-slate-800 shrink-0"
+                                onError={(e) => { e.target.src = '/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg'; }}
+                              />
+                              <div className="min-w-0">
+                                <div className="font-bold text-[11px] text-slate-200 group-hover:text-amber-300 truncate max-w-xs">
+                                  {prod.title}
+                                </div>
+                                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 uppercase">
+                                  {prod.category}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="text-xs font-black text-emerald-400">₹{prod.price}</span>
+                              <span className="block text-[9px] text-amber-400 font-bold group-hover:underline">Select →</span>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Price, Payment Method & Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-extrabold uppercase mb-1">Amount (₹)</label>
+                  <label className="block font-extrabold uppercase mb-1">Amount Paid (₹)</label>
                   <input
                     type="number"
                     required
                     value={manualOrderForm.itemPrice}
                     onChange={(e) => setManualOrderForm(prev => ({ ...prev, itemPrice: e.target.value }))}
-                    className={`w-full px-3 py-2 rounded-xl border font-black text-sm ${inputBg}`}
+                    className={`w-full px-3 py-2 rounded-xl border font-black text-sm text-emerald-400 ${inputBg}`}
                   />
                 </div>
+
+                <div>
+                  <label className="block font-extrabold uppercase mb-1">Payment</label>
+                  <select
+                    value={manualOrderForm.paymentMethod}
+                    onChange={(e) => setManualOrderForm(prev => ({ ...prev, paymentMethod: e.target.value }))}
+                    className={`w-full px-3 py-2 rounded-xl border font-semibold ${inputBg}`}
+                  >
+                    <option value="UPI / WhatsApp Pay">UPI / WhatsApp</option>
+                    <option value="Cashfree Gateway">Cashfree</option>
+                    <option value="Card / Razorpay">Card / Razorpay</option>
+                    <option value="Direct Bank Transfer">Bank Transfer</option>
+                  </select>
+                </div>
+
                 <div>
                   <label className="block font-extrabold uppercase mb-1">Status</label>
                   <select
@@ -5645,16 +5913,16 @@ export default function AdminDashboard() {
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setIsManualOrderModalOpen(false)}
+                  onClick={() => { setIsManualOrderModalOpen(false); setIsProductPickerOpen(false); }}
                   className={`px-4 py-2 rounded-xl font-bold ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black rounded-xl shadow-md"
+                  className="px-5 py-2 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black rounded-xl shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-all"
                 >
-                  Create Order
+                  Save Order
                 </button>
               </div>
 

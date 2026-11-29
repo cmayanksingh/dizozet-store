@@ -193,11 +193,6 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                {/* Subtitle */}
-                <p className="text-[13.5px] sm:text-[16px] text-slate-300 font-medium max-w-xl leading-[1.55] sm:leading-[1.6]">
-                  Download India's biggest library of viral, high-retention vertical video reels across 165+ trending niches. Pre-synced with trending audios, fully unbranded, and delivered in seconds via Google Drive.
-                </p>
-
                 {/* Interactive Niche Quick-Pills */}
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1">
                   <span className="text-[11px] font-black text-amber-400/90 uppercase tracking-wider mr-1">Trending:</span>
