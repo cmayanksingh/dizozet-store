@@ -125,6 +125,7 @@ export default function AdminDashboard() {
   const [successToast, setSuccessToast] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('All');
   const [orderDateRange, setOrderDateRange] = useState('all');
+  const [mobileHeaderMenuOpen, setMobileHeaderMenuOpen] = useState(false);
 
   // Login Gate State
   const [loginPasswordInput, setLoginPasswordInput] = useState('');
@@ -1128,20 +1129,21 @@ export default function AdminDashboard() {
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
         
         {/* Top Navbar */}
-        <header className={`sticky top-0 z-30 h-16 border-b px-3 sm:px-6 flex items-center justify-between backdrop-blur-md gap-3 overflow-hidden ${bgTopbar}`}>
+        <header className={`sticky top-0 z-30 h-16 border-b px-2.5 sm:px-6 flex items-center justify-between backdrop-blur-md gap-2 sm:gap-3 ${bgTopbar}`}>
           
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-1.5 rounded-xl text-slate-400 hover:text-white shrink-0"
+              className="lg:hidden p-2 rounded-xl text-slate-400 hover:text-white shrink-0 bg-slate-800/40 border border-slate-700/60 transition-colors"
+              aria-label="Toggle navigation menu"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
-            <div className="flex items-center gap-1.5 text-xs font-black truncate">
+            <div className="flex items-center gap-1 text-xs font-black truncate">
               <span className="text-white whitespace-nowrap">Dizozet</span>
               <span className={textMuted}>/</span>
-              <span className="text-amber-400 capitalize whitespace-nowrap">{effectiveTab}</span>
+              <span className="text-amber-400 capitalize whitespace-nowrap truncate max-w-[110px] sm:max-w-none">{effectiveTab}</span>
             </div>
           </div>
 
@@ -1154,21 +1156,21 @@ export default function AdminDashboard() {
               <span>dizozet.shop</span>
             </div>
 
-            {/* Cloud Sync */}
+            {/* Cloud Sync (Desktop) */}
             <button
               onClick={handleSyncWithCloud}
               disabled={syncingCloud}
-              className="px-2.5 py-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0"
+              className="hidden md:inline-flex px-2.5 py-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-xs font-bold transition-all items-center gap-1.5 shadow-sm shrink-0"
               title="Fetch latest settings & orders from Cloud"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingCloud ? 'animate-spin' : ''}`} />
               <span className="hidden xl:inline">Sync</span>
             </button>
 
-            {/* Diagnostics shortcut */}
+            {/* Diagnostics shortcut (Desktop) */}
             <button
               onClick={() => setActiveTab('diagnostics')}
-              className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0 ${
+              className={`hidden md:inline-flex px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all items-center gap-1.5 shadow-sm shrink-0 ${
                 effectiveTab === 'diagnostics'
                   ? 'bg-purple-500 text-white border-purple-500'
                   : 'border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400'
@@ -1184,38 +1186,98 @@ export default function AdminDashboard() {
               href="https://www.dizozet.shop"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-2.5 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0"
+              className="px-2 sm:px-2.5 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold transition-all flex items-center gap-1 shadow-sm shrink-0"
               title="Open Live Store"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Store</span>
+              <span className="hidden sm:inline">Store</span>
             </a>
 
-            {/* CSV Sales Export */}
+            {/* CSV Sales Export (Desktop) */}
             <button
               onClick={handleExportSalesCSV}
-              className="px-2.5 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0"
+              className="hidden lg:inline-flex px-2.5 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold transition-all items-center gap-1.5 shadow-sm shrink-0"
               title="Download Sales Report CSV"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span className="hidden xl:inline">CSV</span>
             </button>
 
+            {/* Mobile More Tools Menu Button (Only on mobile < md) */}
+            <div className="relative md:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileHeaderMenuOpen(!mobileHeaderMenuOpen)}
+                className={`p-1.5 sm:p-2 rounded-xl border transition-all shrink-0 flex items-center justify-center ${
+                  mobileHeaderMenuOpen 
+                    ? 'border-teal-500 bg-teal-500/20 text-teal-300' 
+                    : isDark ? 'border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800' : 'border-slate-200 bg-slate-100 text-slate-700'
+                }`}
+                title="Quick Tools Menu"
+              >
+                <Sliders className="w-3.5 h-3.5 text-teal-400" />
+              </button>
+
+              {mobileHeaderMenuOpen && (
+                <>
+                  <div 
+                    onClick={() => setMobileHeaderMenuOpen(false)}
+                    className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs"
+                  />
+                  <div 
+                    className={`absolute right-0 top-11 z-50 w-56 p-2 rounded-2xl border shadow-2xl space-y-1 animate-fadeIn text-xs font-bold ${bgCard} border-slate-700`}
+                  >
+                    <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                      Quick Admin Tools
+                    </div>
+                    <button
+                      onClick={() => { handleSyncWithCloud(); setMobileHeaderMenuOpen(false); }}
+                      className="w-full px-3 py-2 rounded-xl text-left hover:bg-slate-800/80 flex items-center gap-2 text-sky-400"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${syncingCloud ? 'animate-spin' : ''}`} />
+                      <span>Sync Cloud Firestore</span>
+                    </button>
+                    <button
+                      onClick={() => { setActiveTab('diagnostics'); setMobileHeaderMenuOpen(false); }}
+                      className="w-full px-3 py-2 rounded-xl text-left hover:bg-slate-800/80 flex items-center gap-2 text-purple-400"
+                    >
+                      <Activity className="w-3.5 h-3.5" />
+                      <span>Diagnostics & SEO</span>
+                    </button>
+                    <button
+                      onClick={() => { handleExportSalesCSV(); setMobileHeaderMenuOpen(false); }}
+                      className="w-full px-3 py-2 rounded-xl text-left hover:bg-slate-800/80 flex items-center gap-2 text-emerald-400"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      <span>Download Sales CSV</span>
+                    </button>
+                    <button
+                      onClick={() => { handleDownloadBackup(); setMobileHeaderMenuOpen(false); }}
+                      className="w-full px-3 py-2 rounded-xl text-left hover:bg-slate-800/80 flex items-center gap-2 text-slate-300"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Full Store JSON Backup</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
             {/* Brightness / Dark toggle */}
             <button
               onClick={toggleTheme}
-              className={`p-2 rounded-xl border transition-all shrink-0 ${
+              className={`p-1.5 sm:p-2 rounded-xl border transition-all shrink-0 ${
                 isDark ? 'border-slate-800 bg-slate-900 text-amber-400 hover:bg-slate-800' : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
               title="Switch Dark / Light Theme"
             >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {isDark ? <Sun className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Moon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
             </button>
 
-            {/* Backup JSON */}
+            {/* Backup JSON (Desktop) */}
             <button
               onClick={handleDownloadBackup}
-              className={`p-2 rounded-xl border transition-all shrink-0 ${
+              className={`hidden md:inline-flex p-2 rounded-xl border transition-all shrink-0 ${
                 isDark ? 'border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800' : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
               title="Export Full Store JSON Backup"
@@ -1226,7 +1288,7 @@ export default function AdminDashboard() {
             {/* Lock / Logout */}
             <button
               onClick={logoutAdmin}
-              className="px-2.5 py-1.5 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold transition-all flex items-center gap-1 shrink-0"
+              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold transition-all flex items-center gap-1 shrink-0"
               title="Lock Admin Session"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -1247,7 +1309,7 @@ export default function AdminDashboard() {
             <div className="space-y-6">
               
               {/* Header Banner */}
-              <div className={`p-6 sm:p-8 rounded-3xl border shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ${bgCard}`}>
+              <div className={`p-4 sm:p-7 rounded-3xl border shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ${bgCard}`}>
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -1255,7 +1317,7 @@ export default function AdminDashboard() {
                       Executive Overview
                     </span>
                   </div>
-                  <h2 className="text-2xl font-black tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-black tracking-tight">
                     Welcome, Administrator
                   </h2>
                   <p className={`text-xs ${textMuted} mt-0.5`}>
@@ -1263,85 +1325,85 @@ export default function AdminDashboard() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-center gap-2">
                   <button
                     onClick={() => setActiveTab('orders')}
-                    className="px-4 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5"
+                    className="px-3 sm:px-4 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5"
                   >
-                    <ShoppingCart className="w-4 h-4" />
-                    <span>View Orders ({orders.length})</span>
+                    <ShoppingCart className="w-4 h-4 shrink-0" />
+                    <span className="truncate">View Orders ({orders.length})</span>
                   </button>
                   <button
                     onClick={() => handleOpenAddProduct('reels-bundle')}
-                    className={`px-4 py-2.5 rounded-xl border text-xs font-black transition-all flex items-center gap-1.5 ${
+                    className={`px-3 sm:px-4 py-2.5 rounded-xl border text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
                       isDark ? 'border-slate-700 bg-slate-800 text-white' : 'border-slate-300 bg-slate-100 text-slate-800'
                     }`}
                   >
-                    <Plus className="w-4 h-4 text-teal-400" />
-                    <span>+ Add Product</span>
+                    <Plus className="w-4 h-4 text-teal-400 shrink-0" />
+                    <span className="truncate">+ Add Product</span>
                   </button>
                 </div>
               </div>
 
               {/* Store Live Health & Status Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
-                    <Globe className="w-4 h-4" />
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+                <div className={`p-2.5 sm:p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2 sm:gap-2.5`}>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
+                    <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] uppercase font-bold text-slate-400">Store URL</div>
-                    <div className="text-xs font-black text-emerald-400 truncate">dizozet.shop</div>
+                    <div className="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400">Store URL</div>
+                    <div className="text-[11px] sm:text-xs font-black text-emerald-400 truncate">dizozet.shop</div>
                   </div>
                 </div>
 
-                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
-                  <div className="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0">
-                    <CreditCard className="w-4 h-4" />
+                <div className={`p-2.5 sm:p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2 sm:gap-2.5`}>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0">
+                    <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] uppercase font-bold text-slate-400">Cashfree</div>
-                    <div className="text-xs font-black text-teal-400 truncate">Live Active</div>
+                    <div className="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400">Cashfree</div>
+                    <div className="text-[11px] sm:text-xs font-black text-teal-400 truncate">Live Active</div>
                   </div>
                 </div>
 
-                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
-                  <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center shrink-0">
-                    <Bot className="w-4 h-4" />
+                <div className={`p-2.5 sm:p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center shrink-0">
+                    <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] uppercase font-bold text-slate-400">Telegram Bot</div>
-                    <div className="text-xs font-black text-sky-400 truncate">@Dizozet_bot</div>
+                    <div className="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400">Telegram Bot</div>
+                    <div className="text-[11px] sm:text-xs font-black text-sky-400 truncate">@Dizozet_bot</div>
                   </div>
                 </div>
 
-                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
-                    <Server className="w-4 h-4" />
+                <div className={`p-2.5 sm:p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2 sm:gap-2.5`}>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
+                    <Server className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] uppercase font-bold text-slate-400">Database</div>
-                    <div className="text-xs font-black text-amber-400 truncate">Firestore Sync</div>
+                    <div className="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400">Database</div>
+                    <div className="text-[11px] sm:text-xs font-black text-amber-400 truncate">Firestore Sync</div>
                   </div>
                 </div>
 
-                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5`}>
-                  <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center shrink-0">
-                    <Activity className="w-4 h-4" />
+                <div className={`p-2.5 sm:p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2 sm:gap-2.5`}>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center shrink-0">
+                    <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] uppercase font-bold text-slate-400">Search SEO</div>
-                    <div className="text-xs font-black text-purple-400 truncate">Google + Bing</div>
+                    <div className="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400">Search SEO</div>
+                    <div className="text-[11px] sm:text-xs font-black text-purple-400 truncate">Google + Bing</div>
                   </div>
                 </div>
 
-                <div className={`p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2.5 cursor-pointer hover:border-amber-500/40 transition-all`} onClick={() => setActiveTab('diagnostics')}>
-                  <div className="w-8 h-8 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center shrink-0">
-                    <Zap className="w-4 h-4" />
+                <div className={`p-2.5 sm:p-3.5 rounded-2xl border ${bgCard} flex items-center gap-2 sm:gap-2.5 cursor-pointer hover:border-amber-500/40 transition-all`} onClick={() => setActiveTab('diagnostics')}>
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center shrink-0">
+                    <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] uppercase font-bold text-slate-400">Diagnostics</div>
-                    <div className="text-xs font-black text-orange-400 truncate">Run Check →</div>
+                    <div className="text-[9px] sm:text-[10px] uppercase font-bold text-slate-400">Diagnostics</div>
+                    <div className="text-[11px] sm:text-xs font-black text-orange-400 truncate">Run Check →</div>
                   </div>
                 </div>
               </div>
@@ -1398,30 +1460,30 @@ export default function AdminDashboard() {
               </div>
 
               {/* Monthly Revenue Target & Goal Tracker */}
-              <div className={`p-6 sm:p-7 rounded-3xl border shadow-lg relative overflow-hidden transition-all ${bgCard} border-emerald-500/25`}>
+              <div className={`p-4 sm:p-7 rounded-3xl border shadow-lg relative overflow-hidden transition-all ${bgCard} border-emerald-500/25`}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30 shadow-inner">
-                      <Target className="w-5 h-5" />
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30 shadow-inner">
+                      <Target className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-black text-sm uppercase tracking-wide text-white">
-                          Monthly Earning Target & Sales Pace
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <h3 className="font-black text-xs sm:text-sm uppercase tracking-wide text-white">
+                          Monthly Target & Pace
                         </h3>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-500/15 text-teal-400 border border-teal-500/30">
                           {currentMonthData.label}
                         </span>
                       </div>
-                      <p className={`text-xs ${textMuted} mt-0.5`}>
-                        Track your monthly earnings goal, pace required, and daily sales run rate.
+                      <p className={`text-[11px] sm:text-xs ${textMuted} mt-0.5`}>
+                        Track earnings goal, run rate, and daily sales pace.
                       </p>
                     </div>
                   </div>
 
                   <button
                     onClick={() => setIsEditingTarget(!isEditingTarget)}
-                    className="self-start sm:self-center px-3.5 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0"
+                    className="self-start sm:self-center px-3 py-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shrink-0"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>{isEditingTarget ? 'Cancel' : 'Edit Target'}</span>
@@ -1430,7 +1492,7 @@ export default function AdminDashboard() {
 
                 {/* Inline Target Edit Form */}
                 {isEditingTarget && (
-                  <form onSubmit={handleSaveMonthlyTarget} className="mt-4 p-4 rounded-2xl border border-teal-500/30 bg-teal-950/20 space-y-3 animate-fadeIn">
+                  <form onSubmit={handleSaveMonthlyTarget} className="mt-4 p-3.5 sm:p-4 rounded-2xl border border-teal-500/30 bg-teal-950/20 space-y-3 animate-fadeIn">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <div>
                         <label className="block text-xs font-black text-teal-400 uppercase tracking-wide">
@@ -1438,13 +1500,13 @@ export default function AdminDashboard() {
                         </label>
                         <p className={`text-[11px] ${textMuted}`}>Choose a preset or enter custom earning target in Rupees (₹)</p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto">
                         {[25000, 50000, 100000, 200000].map(amt => (
                           <button
                             key={amt}
                             type="button"
                             onClick={() => setTargetInputVal(amt)}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
+                            className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition-all text-center ${
                               Number(targetInputVal) === amt 
                                 ? 'bg-teal-500 text-slate-950 border-teal-400' 
                                 : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
@@ -1471,55 +1533,55 @@ export default function AdminDashboard() {
                       </div>
                       <button
                         type="submit"
-                        className="px-5 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs shadow hover:opacity-90 transition-all flex items-center gap-1.5"
+                        className="px-4 sm:px-5 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs shadow hover:opacity-90 transition-all flex items-center gap-1.5 shrink-0"
                       >
                         <Save className="w-3.5 h-3.5" />
-                        <span>Save Goal</span>
+                        <span>Save</span>
                       </button>
                     </div>
                   </form>
                 )}
 
                 {/* Target Metric Cards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mt-5">
-                  <div className={`p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Target Goal</div>
-                    <div className="text-2xl font-black text-white mt-1">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 mt-5">
+                  <div className={`p-3 sm:p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">Target Goal</div>
+                    <div className="text-lg sm:text-2xl font-black text-white mt-1">
                       {storeConfig.currencySymbol || '₹'}{monthlyTargetAmount.toLocaleString()}
                     </div>
-                    <div className={`text-[10px] ${textMuted} mt-0.5`}>Monthly objective</div>
+                    <div className={`text-[9px] sm:text-[10px] ${textMuted} mt-0.5`}>Monthly objective</div>
                   </div>
 
-                  <div className={`p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider flex items-center justify-between">
-                      <span>Earned So Far</span>
+                  <div className={`p-3 sm:p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[10px] sm:text-[11px] font-bold text-emerald-400 uppercase tracking-wider flex items-center justify-between">
+                      <span>Earned</span>
                       <span className="text-[10px] font-black text-teal-400">{targetPercentAchieved}%</span>
                     </div>
-                    <div className="text-2xl font-black text-emerald-400 mt-1">
+                    <div className="text-lg sm:text-2xl font-black text-emerald-400 mt-1">
                       {storeConfig.currencySymbol || '₹'}{currentMonthEarned.toLocaleString()}
                     </div>
-                    <div className={`text-[10px] ${textMuted} mt-0.5`}>{currentMonthData.paidOrdersCount} paid orders this month</div>
+                    <div className={`text-[9px] sm:text-[10px] ${textMuted} mt-0.5`}>{currentMonthData.paidOrdersCount} paid orders</div>
                   </div>
 
-                  <div className={`p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">Remaining to Earn</div>
-                    <div className="text-2xl font-black text-amber-400 mt-1">
+                  <div className={`p-3 sm:p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[10px] sm:text-[11px] font-bold text-amber-400 uppercase tracking-wider">Remaining</div>
+                    <div className="text-lg sm:text-2xl font-black text-amber-400 mt-1">
                       {storeConfig.currencySymbol || '₹'}{targetRemainingAmount.toLocaleString()}
                     </div>
-                    <div className={`text-[10px] ${textMuted} mt-0.5`}>
-                      {targetRemainingAmount === 0 ? 'Goal exceeded!' : 'Needed to hit target'}
+                    <div className={`text-[9px] sm:text-[10px] ${textMuted} mt-0.5`}>
+                      {targetRemainingAmount === 0 ? 'Goal exceeded!' : 'Needed to hit goal'}
                     </div>
                   </div>
 
-                  <div className={`p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className="text-[11px] font-bold text-sky-400 uppercase tracking-wider flex items-center justify-between">
-                      <span>Required Daily Pace</span>
-                      <span className="text-[10px] font-bold text-slate-400">{daysLeftInMonth}d left</span>
+                  <div className={`p-3 sm:p-4 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="text-[10px] sm:text-[11px] font-bold text-sky-400 uppercase tracking-wider flex items-center justify-between">
+                      <span>Daily Pace</span>
+                      <span className="text-[9px] sm:text-[10px] font-bold text-slate-400">{daysLeftInMonth}d left</span>
                     </div>
-                    <div className="text-2xl font-black text-sky-400 mt-1">
-                      {storeConfig.currencySymbol || '₹'}{dailyRunRateRequired.toLocaleString()}<span className="text-xs font-normal text-slate-400">/day</span>
+                    <div className="text-lg sm:text-2xl font-black text-sky-400 mt-1">
+                      {storeConfig.currencySymbol || '₹'}{dailyRunRateRequired.toLocaleString()}<span className="text-xs font-normal text-slate-400">/d</span>
                     </div>
-                    <div className={`text-[10px] ${textMuted} mt-0.5`}>Pace needed for remaining days</div>
+                    <div className={`text-[9px] sm:text-[10px] ${textMuted} mt-0.5`}>Pace needed</div>
                   </div>
                 </div>
 
@@ -1530,12 +1592,12 @@ export default function AdminDashboard() {
                       <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
                       <span>Monthly Goal Progress</span>
                     </span>
-                    <span className="font-black text-teal-400 text-sm">
-                      {targetPercentAchieved}% <span className={`text-xs font-normal ${textMuted}`}>({storeConfig.currencySymbol || '₹'}{currentMonthEarned.toLocaleString()} of {storeConfig.currencySymbol || '₹'}{monthlyTargetAmount.toLocaleString()})</span>
+                    <span className="font-black text-teal-400 text-xs sm:text-sm">
+                      {targetPercentAchieved}% <span className={`text-[10px] sm:text-xs font-normal ${textMuted}`}>({storeConfig.currencySymbol || '₹'}{currentMonthEarned.toLocaleString()} of {storeConfig.currencySymbol || '₹'}{monthlyTargetAmount.toLocaleString()})</span>
                     </span>
                   </div>
 
-                  <div className="w-full h-3.5 rounded-full bg-slate-800/80 p-0.5 overflow-hidden border border-slate-700/60">
+                  <div className="w-full h-3 sm:h-3.5 rounded-full bg-slate-800/80 p-0.5 overflow-hidden border border-slate-700/60">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-teal-500 via-emerald-400 to-amber-400 transition-all duration-700 shadow-sm"
                       style={{ width: `${Math.max(3, targetPercentAchieved)}%` }}
@@ -1545,15 +1607,15 @@ export default function AdminDashboard() {
                   {/* Milestone Markers */}
                   <div className="flex justify-between text-[10px] font-bold text-slate-500 px-1">
                     <span>0%</span>
-                    <span>25% (₹{((monthlyTargetAmount * 0.25) / 1000).toFixed(0)}k)</span>
+                    <span className="hidden sm:inline">25% (₹{((monthlyTargetAmount * 0.25) / 1000).toFixed(0)}k)</span>
                     <span>50% (₹{((monthlyTargetAmount * 0.5) / 1000).toFixed(0)}k)</span>
-                    <span>75% (₹{((monthlyTargetAmount * 0.75) / 1000).toFixed(0)}k)</span>
+                    <span className="hidden sm:inline">75% (₹{((monthlyTargetAmount * 0.75) / 1000).toFixed(0)}k)</span>
                     <span className="text-emerald-400">100% Target</span>
                   </div>
                 </div>
 
                 {/* Pace Notification Strip */}
-                <div className={`mt-4 p-3 rounded-2xl border text-xs font-medium flex items-center justify-between gap-2 ${
+                <div className={`mt-4 p-3 rounded-2xl border text-xs font-medium flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 ${
                   targetPercentAchieved >= 100 
                     ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' 
                     : targetPercentAchieved >= 50
@@ -1561,7 +1623,7 @@ export default function AdminDashboard() {
                     : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
                 }`}>
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-current animate-ping" />
+                    <span className="w-2 h-2 rounded-full bg-current animate-ping shrink-0" />
                     <span>
                       {targetPercentAchieved >= 100
                         ? `🎉 Congratulations! You have fully achieved this month's revenue target of ₹${monthlyTargetAmount.toLocaleString()}!`
@@ -1573,7 +1635,7 @@ export default function AdminDashboard() {
                   </div>
                   <button
                     onClick={() => handleOpenAddProduct('reels-bundle')}
-                    className="hidden sm:inline-flex items-center gap-1 text-[11px] font-black underline hover:opacity-80 shrink-0"
+                    className="self-end sm:self-auto inline-flex items-center gap-1 text-[11px] font-black underline hover:opacity-80 shrink-0"
                   >
                     + Add New Bundle
                   </button>
@@ -1699,34 +1761,34 @@ export default function AdminDashboard() {
               </div>
 
               {/* Monthly Sales & Product-Wise Breakdown */}
-              <div className={`p-6 sm:p-7 rounded-3xl border shadow-lg space-y-5 ${bgCard}`}>
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/30">
-                      <Calendar className="w-5 h-5" />
+              <div className={`p-4 sm:p-7 rounded-3xl border shadow-lg space-y-4 sm:space-y-5 ${bgCard}`}>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-800">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/30">
+                      <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-black text-sm uppercase tracking-wide text-white">
-                          Monthly Sales & Product Breakdown
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <h3 className="font-black text-xs sm:text-sm uppercase tracking-wide text-white">
+                          Monthly Sales & Products
                         </h3>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                           {selectedMonthFilter === 'all' ? 'All Time' : activeMonthView?.label || currentMonthData.label}
                         </span>
                       </div>
-                      <p className={`text-xs ${textMuted} mt-0.5`}>
-                        Inspect exactly which reels bundle or digital product sold each month and its revenue share.
+                      <p className={`text-[11px] sm:text-xs ${textMuted} mt-0.5`}>
+                        Inspect exactly which reels bundle or digital product sold and its revenue share.
                       </p>
                     </div>
                   </div>
 
                   {/* Month Filter Selector */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 w-full md:w-auto">
                     <span className="text-xs font-bold text-slate-400 whitespace-nowrap hidden sm:inline">Select Period:</span>
                     <select
                       value={selectedMonthFilter}
                       onChange={(e) => setSelectedMonthFilter(e.target.value)}
-                      className={`px-3 py-2 text-xs rounded-xl border font-black focus:outline-none focus:border-teal-400 cursor-pointer ${inputBg}`}
+                      className={`w-full sm:w-auto px-3 py-2 text-xs rounded-xl border font-black focus:outline-none focus:border-teal-400 cursor-pointer ${inputBg}`}
                     >
                       <option value="current">📅 This Month ({currentMonthData.label})</option>
                       {monthlyAnalyticsData
@@ -1743,29 +1805,29 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Summary Strip for Active Period */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className={`p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                  <div className={`p-3 sm:p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
                     <div className="text-[10px] font-bold text-slate-400 uppercase">Period Revenue</div>
-                    <div className="text-lg font-black text-emerald-400 mt-0.5">
+                    <div className="text-base sm:text-lg font-black text-emerald-400 mt-0.5">
                       {storeConfig.currencySymbol || '₹'}{activePeriodRevenue.toLocaleString()}
                     </div>
                   </div>
 
-                  <div className={`p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                  <div className={`p-3 sm:p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
                     <div className="text-[10px] font-bold text-slate-400 uppercase">Total Units Sold</div>
-                    <div className="text-lg font-black text-teal-400 mt-0.5">
+                    <div className="text-base sm:text-lg font-black text-teal-400 mt-0.5">
                       {activePeriodUnits} Units
                     </div>
                   </div>
 
-                  <div className={`p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                  <div className={`p-3 sm:p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
                     <div className="text-[10px] font-bold text-slate-400 uppercase">Total Orders</div>
-                    <div className="text-lg font-black text-sky-400 mt-0.5">
+                    <div className="text-base sm:text-lg font-black text-sky-400 mt-0.5">
                       {activePeriodOrders}
                     </div>
                   </div>
 
-                  <div className={`p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'} truncate`}>
+                  <div className={`p-3 sm:p-3.5 rounded-2xl border ${isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50 border-slate-200'} truncate`}>
                     <div className="text-[10px] font-bold text-slate-400 uppercase">Top Selling Product</div>
                     <div className="text-xs font-black text-amber-400 mt-1 truncate" title={topProductThisPeriod?.title || 'None'}>
                       {topProductThisPeriod ? topProductThisPeriod.title : 'No sales yet'}
@@ -1907,7 +1969,7 @@ export default function AdminDashboard() {
               
               {/* Controls Strip */}
               <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
                   
                   {/* Search */}
                   <div className="relative w-full sm:w-64">
@@ -1921,48 +1983,51 @@ export default function AdminDashboard() {
                     />
                   </div>
 
-                  {/* Status Filter */}
-                  <select
-                    value={orderStatusFilter}
-                    onChange={(e) => setOrderStatusFilter(e.target.value)}
-                    className={`px-3 py-2 text-xs rounded-xl border font-bold focus:outline-none ${inputBg}`}
-                  >
-                    <option value="All">All Statuses</option>
-                    <option value="Delivered">Delivered</option>
-                    <option value="Processing">Processing</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Cancelled">Cancelled</option>
-                  </select>
+                  {/* Status & Date Filter grid on mobile */}
+                  <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
+                    {/* Status Filter */}
+                    <select
+                      value={orderStatusFilter}
+                      onChange={(e) => setOrderStatusFilter(e.target.value)}
+                      className={`w-full px-3 py-2 text-xs rounded-xl border font-bold focus:outline-none ${inputBg}`}
+                    >
+                      <option value="All">All Statuses</option>
+                      <option value="Delivered">Delivered</option>
+                      <option value="Processing">Processing</option>
+                      <option value="Pending">Pending</option>
+                      <option value="Cancelled">Cancelled</option>
+                    </select>
 
-                  {/* Date Filter */}
-                  <select
-                    value={orderDateRange}
-                    onChange={(e) => setOrderDateRange(e.target.value)}
-                    className={`px-3 py-2 text-xs rounded-xl border font-bold focus:outline-none ${inputBg}`}
-                  >
-                    <option value="all">All Dates</option>
-                    <option value="today">Today</option>
-                    <option value="week">Last 7 Days</option>
-                    <option value="month">Last 30 Days</option>
-                  </select>
+                    {/* Date Filter */}
+                    <select
+                      value={orderDateRange}
+                      onChange={(e) => setOrderDateRange(e.target.value)}
+                      className={`w-full px-3 py-2 text-xs rounded-xl border font-bold focus:outline-none ${inputBg}`}
+                    >
+                      <option value="all">All Dates</option>
+                      <option value="today">Today</option>
+                      <option value="week">Last 7 Days</option>
+                      <option value="month">Last 30 Days</option>
+                    </select>
+                  </div>
 
                 </div>
 
-                <div className="flex items-center gap-2 w-full md:w-auto justify-end">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full md:w-auto justify-end">
                   <button
                     onClick={handleExportSalesCSV}
-                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                    className="px-3 sm:px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm"
                   >
-                    <FileSpreadsheet className="w-4 h-4" />
-                    <span>Download CSV</span>
+                    <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Download CSV</span>
                   </button>
 
                   <button
                     onClick={() => setIsManualOrderModalOpen(true)}
-                    className="px-3.5 py-2 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 text-xs font-black rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
+                    className="px-3 sm:px-3.5 py-2 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 text-xs font-black rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm"
                   >
-                    <Plus className="w-4 h-4" />
-                    <span>+ Create Order</span>
+                    <Plus className="w-4 h-4 shrink-0" />
+                    <span className="truncate">+ Create Order</span>
                   </button>
                 </div>
               </div>
@@ -2141,15 +2206,15 @@ export default function AdminDashboard() {
                   />
                 </div>
 
-                <div className="flex items-center gap-3 w-full sm:w-auto">
+                <div className="flex items-center justify-between gap-3 w-full sm:w-auto">
                   <span className={`text-xs ${textMuted} font-semibold`}>
                     Total: <strong className="text-teal-400">{reelsBundles.length} Bundles</strong>
                   </span>
                   <button
                     onClick={() => handleOpenAddProduct('reels-bundle')}
-                    className="px-4 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+                    className="px-3 sm:px-4 py-2 sm:py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
                   >
-                    <Plus className="w-4 h-4" /> + Add Reels Bundle
+                    <Plus className="w-4 h-4" /> <span>+ Add Bundle</span>
                   </button>
                 </div>
               </div>
@@ -2263,15 +2328,15 @@ export default function AdminDashboard() {
                   />
                 </div>
 
-                <div className="flex items-center gap-3 w-full sm:w-auto">
+                <div className="flex items-center justify-between gap-3 w-full sm:w-auto">
                   <span className={`text-xs ${textMuted} font-semibold`}>
                     Total: <strong className="text-teal-400">{digitalProducts.length} Products</strong>
                   </span>
                   <button
                     onClick={() => handleOpenAddProduct('digital-product')}
-                    className="px-4 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+                    className="px-3 sm:px-4 py-2 sm:py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all flex items-center gap-1.5"
                   >
-                    <Plus className="w-4 h-4" /> + Add Digital Product
+                    <Plus className="w-4 h-4" /> <span>+ Add Product</span>
                   </button>
                 </div>
               </div>
@@ -3374,8 +3439,8 @@ export default function AdminDashboard() {
       {/* MODAL: ADD PRODUCT / REELS / DIGITAL                 */}
       {/* ==================================================== */}
       {isAddProductModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border p-6 sm:p-8 space-y-5 animate-fadeIn ${bgCard}`}>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+          <div className={`rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border p-4 sm:p-7 space-y-4 sm:space-y-5 animate-fadeIn ${bgCard}`}>
             
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <h3 className="font-black text-lg">
@@ -3782,8 +3847,8 @@ export default function AdminDashboard() {
       {/* MODAL: EDIT PRODUCT DETAILS                          */}
       {/* ==================================================== */}
       {editingProduct && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border p-6 sm:p-8 space-y-5 animate-fadeIn ${bgCard}`}>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+          <div className={`rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border p-4 sm:p-7 space-y-4 sm:space-y-5 animate-fadeIn ${bgCard}`}>
             
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <h3 className="font-black text-lg">
@@ -4315,8 +4380,8 @@ export default function AdminDashboard() {
       {/* MODAL: VIEW ORDER DETAILS                            */}
       {/* ==================================================== */}
       {selectedOrderDetails && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border p-6 sm:p-8 space-y-5 animate-fadeIn text-xs ${bgCard}`}>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+          <div className={`rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border p-4 sm:p-7 space-y-4 sm:space-y-5 animate-fadeIn text-xs ${bgCard}`}>
             
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div>
