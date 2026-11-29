@@ -322,3 +322,43 @@ export async function fetchReviewsFromFirestore() {
   }
   return null;
 }
+
+// ------------------------------------------
+// LIVE DEMO PREVIEW VIDEOS SYNC
+// ------------------------------------------
+export async function syncPreviewVideoToFirestore(video) {
+  const db = getFirestoreDB();
+  if (!db || !video || !video.id) return;
+  try {
+    await db.collection('preview_videos').doc(String(video.id)).set(video, { merge: true });
+    console.log('✅ Preview video synced to Firestore:', video.id);
+  } catch (e) {
+    console.warn('Firestore preview video sync error:', e.message);
+  }
+}
+
+export async function deletePreviewVideoFromFirestore(id) {
+  const db = getFirestoreDB();
+  if (!db || !id) return;
+  try {
+    await db.collection('preview_videos').doc(String(id)).delete();
+    console.log('✅ Preview video deleted from Firestore:', id);
+  } catch (e) {
+    console.warn('Firestore delete preview video error:', e.message);
+  }
+}
+
+export async function fetchPreviewVideosFromFirestore() {
+  const db = getFirestoreDB();
+  if (db) {
+    try {
+      const snap = await db.collection('preview_videos').get();
+      if (!snap.empty) {
+        return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      }
+    } catch (e) {
+      console.warn('Firestore fetch preview videos error:', e.message);
+    }
+  }
+  return null;
+}

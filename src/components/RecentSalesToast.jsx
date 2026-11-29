@@ -18,7 +18,7 @@ const recentPurchasesList = [
     title: "1000+ AI Dogs Reels Bundle",
     timeAgo: "2 mins ago",
     thumbnail: "/images/1000-ai-dog-reels-bundle-1-2-1.png",
-    link: "/reels-bundles"
+    link: "/shop"
   },
   {
     name: "Priya M.",
@@ -26,7 +26,7 @@ const recentPurchasesList = [
     title: "4000+ Cartoon Videos Bundle",
     timeAgo: "4 mins ago",
     thumbnail: "https://media-cdn.cosmofeed.com/chat/Neon-4000--Cartoon-Video-Bundle-2026-10-10-03-03-49.png?w=200&q=75",
-    link: "/reels-bundles"
+    link: "/shop"
   },
   {
     name: "Karan D.",
@@ -42,7 +42,7 @@ const recentPurchasesList = [
     title: "1000+ Hot Webseries Reels Bundle",
     timeAgo: "1 min ago",
     thumbnail: "/images/1000-hot-webseries-clips-bundle-reels-bundle-4-2-1.jpg",
-    link: "/reels-bundles"
+    link: "/shop"
   },
   {
     name: "Sameer R.",
@@ -50,7 +50,7 @@ const recentPurchasesList = [
     title: "3000+ Sigma Male Reels Bundle",
     timeAgo: "3 mins ago",
     thumbnail: "/images/sigma-male-reels-bundle-5-2-1.jpg",
-    link: "/reels-bundles"
+    link: "/shop"
   },
   {
     name: "Deepak B.",
@@ -58,7 +58,7 @@ const recentPurchasesList = [
     title: "1000+ Premanand Ji Maharaj Reels Bundle",
     timeAgo: "5 mins ago",
     thumbnail: "/images/premanand-ji-maharaj-reels-bundle-4-2.png",
-    link: "/reels-bundles"
+    link: "/shop"
   },
   {
     name: "Neha G.",
@@ -66,7 +66,7 @@ const recentPurchasesList = [
     title: "10000+ Hot Girls Reels Bundle",
     timeAgo: "2 mins ago",
     thumbnail: "/images/10000-hot-girls-reels-bundle-4-2-1.jpg",
-    link: "/reels-bundles"
+    link: "/shop"
   }
 ];
 

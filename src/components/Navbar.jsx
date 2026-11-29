@@ -36,7 +36,6 @@ export default function Navbar() {
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'Shop', path: '/shop' },
-    { name: 'Reels Feed', path: '/reels-bundles' },
     { name: 'Blog', path: '/#creator-proof' },
     { name: 'Resell & Earn', path: '/#dizozet-plans' },
     { name: 'My Orders', path: '/my-orders' },

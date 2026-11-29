@@ -184,7 +184,7 @@ export default function ProductDetailPage() {
         <Link to="/" className="hover:text-teal-700">Home</Link>
         <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
         <Link 
-          to={effectiveType === 'subscription' ? '/subscriptions' : effectiveType === 'reels-bundle' ? '/reels-bundles' : '/digital-products'}
+          to={effectiveType === 'subscription' ? '/subscriptions' : effectiveType === 'reels-bundle' ? '/shop' : '/digital-products'}
           className="hover:text-teal-700 capitalize"
         >
           {effectiveType === 'subscription' ? 'Subscriptions' : effectiveType === 'reels-bundle' ? 'Reels Bundles' : 'Digital Products'}
@@ -501,7 +501,7 @@ export default function ProductDetailPage() {
               You May Also Like
             </h3>
             <Link
-              to={effectiveType === 'subscription' ? '/subscriptions' : effectiveType === 'reels-bundle' ? '/reels-bundles' : '/digital-products'}
+              to={effectiveType === 'subscription' ? '/subscriptions' : effectiveType === 'reels-bundle' ? '/shop' : '/digital-products'}
               className="text-xs font-bold text-teal-800 hover:underline"
             >
               Explore Category →

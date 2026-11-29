@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import initialBundlesData from '../data/reelsBundles.json';
 import { initialSubscriptions } from '../data/subscriptionsData';
 import { initialDigitalProducts } from '../data/digitalProductsData';
-import { initialStoreConfig, customerReviews as initialCustomerReviews } from '../data/storeContent';
+import { initialStoreConfig, customerReviews as initialCustomerReviews, initialPreviewVideos } from '../data/storeContent';
 import {
   getFirestoreDB,
   syncOrderToFirestore,
@@ -18,7 +18,10 @@ import {
   deleteCouponFromFirestore,
   syncReviewToFirestore,
   deleteReviewFromFirestore,
-  fetchReviewsFromFirestore
+  fetchReviewsFromFirestore,
+  syncPreviewVideoToFirestore,
+  deletePreviewVideoFromFirestore,
+  fetchPreviewVideosFromFirestore
 } from '../services/firebase';
 
 const StoreContext = createContext(null);
@@ -205,6 +208,9 @@ export const StoreProvider = ({ children }) => {
         }
         if (savedToken && !parsed.telegramBotToken) parsed.telegramBotToken = savedToken;
         if (savedChatId && !parsed.telegramChatId) parsed.telegramChatId = savedChatId;
+        if (!parsed.allInOnePlan) {
+          parsed.allInOnePlan = initialStoreConfig.allInOnePlan;
+        }
         return parsed;
       }
       const initial = { ...initialStoreConfig };
@@ -213,6 +219,16 @@ export const StoreProvider = ({ children }) => {
       return initial;
     } catch {
       return initialStoreConfig;
+    }
+  });
+
+  // 7. Live Demo Preview Videos
+  const [previewVideos, setPreviewVideos] = useState(() => {
+    try {
+      const saved = localStorage.getItem('digivault_preview_videos_v1');
+      return saved ? JSON.parse(saved) : initialPreviewVideos;
+    } catch {
+      return initialPreviewVideos;
     }
   });
 
@@ -305,6 +321,10 @@ export const StoreProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('digivault_reviews', JSON.stringify(reviews));
   }, [reviews]);
+
+  useEffect(() => {
+    localStorage.setItem('digivault_preview_videos_v1', JSON.stringify(previewVideos));
+  }, [previewVideos]);
 
   useEffect(() => {
     localStorage.setItem('digivault_admin_pwd', adminPassword);
@@ -420,6 +440,14 @@ export const StoreProvider = ({ children }) => {
           setReviews(cloudReviews);
         }
       }).catch(err => console.warn('Firestore initial reviews fetch notice:', err));
+
+      // 5. Fetch Preview Videos from Cloud Firestore
+      fetchPreviewVideosFromFirestore().then((cloudPreviews) => {
+        if (cloudPreviews && cloudPreviews.length > 0) {
+          console.log('✅ Loaded', cloudPreviews.length, 'preview videos from Firestore.');
+          setPreviewVideos(cloudPreviews);
+        }
+      }).catch(err => console.warn('Firestore initial preview videos fetch notice:', err));
 
       // 5. Real-time Listener: Live Sync whenever Admin edits or deletes
       if (db) {
@@ -577,6 +605,41 @@ export const StoreProvider = ({ children }) => {
   const deleteReview = (id) => {
     setReviews(prev => prev.filter(r => r.id !== id));
     deleteReviewFromFirestore(id);
+  };
+
+  // Live Demo Preview Videos Handlers
+  const addPreviewVideo = (videoData) => {
+    const id = videoData.id || `prev-${Date.now()}`;
+    const newVideo = {
+      id,
+      title: videoData.title || 'New Viral Reel Preview',
+      category: videoData.category || 'AI Reels',
+      thumbnail: videoData.thumbnail || '/images/1000-ulti-pulti-duniya-ulti-duniya-reverse-world-ai-reels-bundle-2.png',
+      videoUrl: videoData.videoUrl || '',
+      price: Number(videoData.price) || 99,
+      bundleId: videoData.bundleId || '',
+      quality: videoData.quality || '1080p FHD',
+      watermark: videoData.watermark || 'No Watermark'
+    };
+    setPreviewVideos(prev => [newVideo, ...prev]);
+    syncPreviewVideoToFirestore(newVideo);
+    return newVideo;
+  };
+
+  const updatePreviewVideo = (id, updatedFields) => {
+    setPreviewVideos(prev => {
+      const next = prev.map(v => v.id === id ? { ...v, ...updatedFields } : v);
+      const updated = next.find(v => v.id === id);
+      if (updated) {
+        syncPreviewVideoToFirestore(updated);
+      }
+      return next;
+    });
+  };
+
+  const deletePreviewVideo = (id) => {
+    setPreviewVideos(prev => prev.filter(v => v.id !== id));
+    deletePreviewVideoFromFirestore(id);
   };
 
   // Admin Auth Handlers
@@ -809,6 +872,7 @@ export const StoreProvider = ({ children }) => {
       orders,
       coupons,
       reviews,
+      previewVideos,
       storeConfig
     }, null, 2);
   };
@@ -822,6 +886,7 @@ export const StoreProvider = ({ children }) => {
       if (parsed.orders) setOrders(parsed.orders);
       if (parsed.coupons) setCoupons(parsed.coupons);
       if (parsed.reviews) setReviews(parsed.reviews);
+      if (parsed.previewVideos) setPreviewVideos(parsed.previewVideos);
       if (parsed.storeConfig) setStoreConfig(parsed.storeConfig);
       return { success: true };
     } catch (err) {
@@ -836,6 +901,7 @@ export const StoreProvider = ({ children }) => {
     setStoreConfig(initialStoreConfig);
     setCoupons(defaultCoupons);
     setReviews(initialCustomerReviews);
+    setPreviewVideos(initialPreviewVideos);
     setAdminPassword('dizozet2448');
     localStorage.removeItem('digivault_subscriptions_v2');
     localStorage.removeItem('digivault_reels_bundles_v3');
@@ -843,6 +909,7 @@ export const StoreProvider = ({ children }) => {
     localStorage.removeItem('digivault_config_v2');
     localStorage.removeItem('digivault_coupons');
     localStorage.removeItem('digivault_reviews');
+    localStorage.removeItem('digivault_preview_videos_v1');
     localStorage.removeItem('digivault_admin_pwd');
   };
 
@@ -879,6 +946,10 @@ export const StoreProvider = ({ children }) => {
         addReview,
         updateReview,
         deleteReview,
+        previewVideos,
+        addPreviewVideo,
+        updatePreviewVideo,
+        deletePreviewVideo,
         adminPassword,
         isAdminAuthenticated,
         loginAdmin,

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { StoreProvider } from './context/StoreContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -67,9 +67,10 @@ function AppContent() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/shop" element={<ReelsBundlesPage />} />
-          <Route path="/reels" element={<ReelsBundlesPage />} />
+          <Route path="/reels" element={<Navigate to="/shop" replace />} />
+          <Route path="/reels-feed" element={<Navigate to="/shop" replace />} />
+          <Route path="/reels-bundles" element={<Navigate to="/shop" replace />} />
           <Route path="/subscriptions" element={<SubscriptionsPage />} />
-          <Route path="/reels-bundles" element={<ReelsBundlesPage />} />
           <Route path="/digital-products" element={<DigitalProductsPage />} />
           <Route path="/product/:type/:id" element={<ProductDetailPage />} />
           <Route path="/product/:id" element={<ProductDetailPage />} />

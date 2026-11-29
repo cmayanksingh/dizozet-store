@@ -28,11 +28,11 @@ import {
 } from '../data/storeContent';
 
 export default function HomePage() {
-  const { reelsBundles, storeConfig, addToCart, reviews } = useStore();
+  const { reelsBundles, storeConfig, addToCart, reviews, previewVideos } = useStore();
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = "Dizozet - Download Viral Reels Bundles for Creators in India";
+    document.title = "Dizozet - India's #1 Viral Reels Vault for Creators";
   }, []);
 
   // Section 2: Top 6 Trending Bundles (GTA 6, Sheru Bhai, Ulti Duniya, Mad Scientist, Funny Kids, Dr Skeleton)
@@ -75,32 +75,33 @@ export default function HomePage() {
     return selected;
   }, [reelsBundles, trendingBundles]);
 
-  // Section 3: Live Preview Samples (10 items)
+  // Section 3: Live Preview Samples (dynamic from previewVideos managed by Admin)
   const previewSamples = useMemo(() => {
+    if (previewVideos && Array.isArray(previewVideos) && previewVideos.length > 0) {
+      return previewVideos;
+    }
     return reelsBundles.slice(0, 10).map((b, i) => ({
       ...b,
-      sampleTag: i % 4 === 0 ? 'AI Reels' : i % 4 === 1 ? 'Baby Reels' : i % 4 === 2 ? 'Luxury Reels' : 'Health & Life'
+      category: i % 4 === 0 ? 'AI Reels' : i % 4 === 1 ? 'Baby Reels' : i % 4 === 2 ? 'Luxury Reels' : 'Health & Life'
     }));
-  }, [reelsBundles]);
+  }, [previewVideos, reelsBundles]);
 
   // State
   const [selectedPreview, setSelectedPreview] = useState(null);
   const [activePlanTab, setActivePlanTab] = useState('personal');
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
-  // All-in-One Plan Checkout
-  const handlePlanCheckout = (planType) => {
+  // All-in-One Plan Direct WhatsApp Order
+  const handlePlanWhatsAppOrder = (planType) => {
     const isPersonal = planType === 'personal';
-    addToCart({
-      id: isPersonal ? 'all-bundles-personal-pass' : 'all-bundles-reseller-pass',
-      productId: isPersonal ? 'all-personal' : 'all-reseller',
-      type: 'reels-bundle',
-      title: isPersonal ? 'All Bundles – Personal Lifetime Access Pass' : 'All Bundles – Commercial Reseller License Pass',
-      price: isPersonal ? 549 : 999,
-      thumbnail: '/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg',
-      googleDriveLink: 'https://drive.google.com'
-    }, false);
-    navigate('/checkout');
+    const plan = storeConfig?.allInOnePlan || {};
+    const planName = isPersonal ? (plan.personalTitle || 'Personal Lifetime Access Pass') : (plan.resellerTitle || 'Commercial Reseller License Pass');
+    const planPrice = isPersonal ? (plan.personalPrice ?? 549) : (plan.resellerPrice ?? 999);
+    const rawNumber = plan.whatsappNumber || storeConfig?.whatsappNumber || '917895768118';
+    const cleanNumber = rawNumber.replace(/\D/g, '');
+    const formattedNumber = cleanNumber.startsWith('91') ? cleanNumber : `91${cleanNumber}`;
+    const msg = encodeURIComponent(`Hi Dizozet! I want to order the All Bundles ${planName} for ₹${planPrice}. Please share UPI QR code and instant Google Drive access.`);
+    window.open(`https://wa.me/${formattedNumber}?text=${msg}`, '_blank');
   };
 
   return (
@@ -151,66 +152,80 @@ export default function HomePage() {
       </div>
 
       {/* ========================================================
-          SECTION 1: HERO SECTION (Exact Screenshot 1:1 Layout)
+          SECTION 1: BESPOKE DIZOZET CREATOR STUDIO HERO
          ======================================================== */}
       <section className="pt-1 pb-2 sm:pt-4 sm:pb-6">
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-          <div 
-            className="relative rounded-[28px] sm:rounded-[36px] bg-gradient-to-br from-white via-[#f0fdfa]/40 to-[#fff7ed]/50 border border-[#a1e3d8] shadow-[0_12px_40px_rgba(161,227,216,0.18)] p-4 sm:p-10 lg:px-12 lg:py-11 overflow-hidden"
-            style={{
-              backgroundImage: 'linear-gradient(to right, rgba(161, 227, 216, 0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(161, 227, 216, 0.28) 1px, transparent 1px)',
-              backgroundSize: '26px 26px'
-            }}
-          >
-            {/* Soft Ambient Mesh Glows (Mint + Orange) */}
+          <div className="relative rounded-[28px] sm:rounded-[36px] bg-gradient-to-br from-[#090d18] via-[#0f172a] to-[#121f3d] border border-slate-700/60 shadow-[0_24px_64px_-16px_rgba(2,6,23,0.6)] p-5 sm:p-10 lg:px-12 lg:py-12 overflow-hidden text-white">
+            
+            {/* Ambient Radial Lights (Warm Amber + Electric Cyan) */}
             <div 
-              className="pointer-events-none absolute -right-16 top-0 bottom-0 w-full lg:w-[58%] z-0"
+              className="pointer-events-none absolute -right-20 top-0 bottom-0 w-full lg:w-[60%] z-0"
               style={{
-                background: 'radial-gradient(circle at 65% 48%, rgba(255, 107, 0, 0.16) 0%, rgba(161, 227, 216, 0.22) 38%, rgba(240, 253, 250, 0.3) 68%, transparent 100%)'
+                background: 'radial-gradient(circle at 65% 45%, rgba(245, 158, 11, 0.16) 0%, rgba(45, 212, 191, 0.14) 40%, transparent 75%)'
               }}
             />
-            <div className="pointer-events-none absolute -left-12 -bottom-24 w-80 h-60 rounded-full bg-[#a1e3d8]/35 blur-2xl z-0" />
+            <div className="pointer-events-none absolute -left-16 -bottom-24 w-96 h-72 rounded-full bg-amber-500/12 blur-3xl z-0" />
+            <div className="pointer-events-none absolute left-1/3 -top-20 w-80 h-60 rounded-full bg-teal-500/10 blur-3xl z-0" />
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-6 items-center">
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-8 items-center">
               
-              {/* Left Column: Headlines & CTAs */}
-              <div className="lg:col-span-7 space-y-3.5 sm:space-y-6">
+              {/* Left Column: Headlines, Niches & CTAs */}
+              <div className="lg:col-span-7 space-y-4 sm:space-y-6">
                 
-                {/* Top Pill Badge (Matches Screenshot) */}
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#a1e3d8]/40 border border-[#a1e3d8] text-teal-950 text-[11px] sm:text-xs font-black tracking-wide uppercase shadow-xs">
-                  <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse shrink-0" />
-                  <span>INDIA'S #1 REEL BUNDLE STORE • DIZOZET</span>
+                {/* Top Pill Badge */}
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-amber-500/40 text-amber-300 text-[11px] sm:text-xs font-black tracking-wide uppercase shadow-lg shadow-amber-500/10">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                  <span>INDIA'S #1 CREATOR VAULT • 222,000+ 4K REELS</span>
                 </div>
 
-                {/* H1 Title (Exact Text & Orange Highlights from Screenshot) */}
+                {/* H1 Title */}
                 <div>
-                  <h1 className="text-[28px] sm:text-[44px] lg:text-[54px] font-black text-slate-950 tracking-[-0.03em] leading-[1.08]">
-                    Download Viral Reels<br className="hidden sm:inline" />
-                    Bundles for <span className="text-orange-600">Creators in</span><br />
-                    <span className="text-orange-600">India.</span>
-                  </h1>
-                  <div className="text-[24px] sm:text-[38px] lg:text-[46px] font-black tracking-[-0.03em] leading-[1.08] mt-1.5 flex items-center min-h-[34px] sm:min-h-[52px]">
-                    <span className="bg-gradient-to-r from-orange-600 via-amber-500 to-orange-500 bg-clip-text text-transparent pb-1">
-                      Ready to Post.
+                  <h1 className="text-[29px] sm:text-[46px] lg:text-[56px] font-black text-white tracking-[-0.035em] leading-[1.08]">
+                    Scale Your Pages Fast with <br className="hidden sm:inline" />
+                    <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 bg-clip-text text-transparent">
+                      Viral 4K Reels Bundles.
                     </span>
-                    <span className="w-[2.5px] h-[0.88em] bg-orange-500 ml-1.5 inline-block animate-pulse shrink-0" />
+                  </h1>
+                  <div className="text-[19px] sm:text-[28px] lg:text-[34px] font-black tracking-[-0.02em] leading-[1.1] mt-2 text-slate-200 flex items-center">
+                    <span>Ready to Post. Zero Watermark.</span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 ml-2.5 inline-block animate-ping" />
                   </div>
                 </div>
 
                 {/* Subtitle */}
-                <p className="text-[13px] sm:text-[15.5px] text-slate-600 font-medium max-w-xl leading-[1.5] sm:leading-[1.6]">
-                  Download polished reels bundles for Instagram, YouTube Shorts and Facebook. Pick your niche, preview the content and get instant secure access after purchase.
+                <p className="text-[13.5px] sm:text-[16px] text-slate-300 font-medium max-w-xl leading-[1.55] sm:leading-[1.6]">
+                  Download India's biggest library of viral, high-retention vertical video reels across 165+ trending niches. Pre-synced with trending audios, fully unbranded, and delivered in seconds via Google Drive.
                 </p>
 
-                {/* Action Buttons (#a1e3d8 + Orange + White) */}
-                <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3.5 pt-0.5 sm:pt-1">
+                {/* Interactive Niche Quick-Pills */}
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1">
+                  <span className="text-[11px] font-black text-amber-400/90 uppercase tracking-wider mr-1">Trending:</span>
+                  {[
+                    { label: '🔥 GTA 6 (2000+)', link: '/product/reels-bundle/rb-2000-gta-6-viral-reels' },
+                    { label: '🤖 AI Influencers', link: '/shop' },
+                    { label: '🍼 3D Kids & Cartoon', link: '/shop' },
+                    { label: '💰 Luxury Lifestyle', link: '/shop' },
+                    { label: '🕉️ Sanatan & Devotional', link: '/shop' },
+                  ].map((niche, idx) => (
+                    <Link
+                      key={idx}
+                      to={niche.link}
+                      className="px-2.5 py-1 rounded-xl bg-slate-800/80 hover:bg-amber-500/20 border border-slate-700/80 hover:border-amber-400/50 text-slate-200 hover:text-amber-300 text-[11px] font-bold transition-all shadow-xs"
+                    >
+                      {niche.label}
+                    </Link>
+                  ))}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3.5 pt-2">
                   <Link 
                     to="/shop"
-                    className="px-3 sm:px-6 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2.5 shadow-[0_10px_24px_rgba(249,115,22,0.35)] hover:scale-[1.02] active:scale-95 transition-all"
+                    className="px-4 sm:px-7 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-orange-600 text-slate-950 font-black text-[13px] sm:text-[15px] flex items-center justify-center gap-2 shadow-[0_12px_28px_rgba(245,158,11,0.3)] hover:scale-[1.02] active:scale-95 transition-all"
                   >
-                    <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-white/20 flex items-center justify-center text-[10px] sm:text-xs leading-none shrink-0">▣</span>
-                    <span className="truncate">Browse Bundles</span>
-                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <span>Explore 165+ Bundles</span>
+                    <ArrowRight className="w-4 h-4" />
                   </Link>
 
                   <a 
@@ -219,162 +234,140 @@ export default function HomePage() {
                       e.preventDefault();
                       document.getElementById('rbui-preview')?.scrollIntoView({ behavior: 'smooth' });
                     }}
-                    className="px-3 sm:px-6 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white text-slate-900 border-2 border-[#a1e3d8] font-extrabold text-[12.5px] sm:text-[14px] flex items-center justify-center gap-1.5 sm:gap-2.5 shadow-xs hover:shadow-md transition-all hover:bg-[#a1e3d8]/20 active:scale-95"
+                    className="px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-slate-900/90 text-white border border-slate-700/80 hover:border-amber-400/50 font-extrabold text-[13px] sm:text-[14px] flex items-center justify-center gap-2 shadow-md hover:bg-slate-800/90 active:scale-95 transition-all"
                   >
-                    <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-slate-950 flex items-center justify-center text-white shrink-0">
-                      <Play className="w-2 h-2 sm:w-2.5 sm:h-2.5 fill-white ml-0.5" />
+                    <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-400 flex items-center justify-center text-slate-950 shrink-0">
+                      <Play className="w-2.5 h-2.5 fill-slate-950 ml-0.5" />
                     </div>
-                    <span className="truncate">View Previews</span>
+                    <span>Watch Live Demos</span>
+                  </a>
+
+                  <a
+                    href="#dizozet-plans"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById('dizozet-plans')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="col-span-2 sm:col-span-1 px-4 py-3 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>All-in-One Pass</span>
                   </a>
                 </div>
 
-                {/* 3 Metric Cards (Desktop) */}
-                <div className="hidden lg:grid grid-cols-3 gap-3.5 pt-3 max-w-xl">
-                  
-                  {/* Card 1: Orange */}
-                  <div className="relative overflow-hidden p-3.5 rounded-[20px] bg-gradient-to-br from-orange-500 via-orange-600 to-amber-600 text-white flex flex-col items-center text-center shadow-[0_10px_24px_rgba(249,115,22,0.25)]">
-                    <div className="absolute -right-5 -bottom-6 w-20 h-20 rounded-full bg-white/12 pointer-events-none" />
-                    <div className="w-9 h-9 rounded-xl bg-white/20 border border-white/25 flex items-center justify-center shrink-0 mb-1">
-                      <FolderKanban className="w-4 h-4 text-white" />
-                    </div>
-                    <div className="leading-tight relative z-10">
-                      <div className="text-[20px] font-black tracking-tight">135</div>
-                      <div className="text-[10px] font-bold text-white/90 mt-0.5">Published Bundles</div>
-                    </div>
+                {/* 4 Feature Metrics (Desktop) */}
+                <div className="hidden lg:grid grid-cols-4 gap-3 pt-3 max-w-2xl">
+                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center">
+                    <div className="text-[18px] font-black text-amber-400">165+</div>
+                    <div className="text-[10px] font-bold text-slate-300 mt-0.5">Viral Niches</div>
                   </div>
-
-                  {/* Card 2: Slate & #a1e3d8 */}
-                  <div className="relative overflow-hidden p-3.5 rounded-[20px] bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-slate-800 text-white flex flex-col items-center text-center shadow-[0_10px_24px_rgba(15,23,42,0.3)]">
-                    <div className="absolute -right-5 -bottom-6 w-20 h-20 rounded-full bg-white/10 pointer-events-none" />
-                    <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0 mb-1">
-                      <Film className="w-4 h-4 text-[#a1e3d8]" />
-                    </div>
-                    <div className="leading-tight relative z-10">
-                      <div className="text-[20px] font-black tracking-tight text-[#a1e3d8]">192K+</div>
-                      <div className="text-[10px] font-bold text-slate-300 mt-0.5">Ready-to-Post Reels</div>
-                    </div>
+                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center">
+                    <div className="text-[18px] font-black text-emerald-400">222K+</div>
+                    <div className="text-[10px] font-bold text-slate-300 mt-0.5">4K Ready Reels</div>
                   </div>
-
-                  {/* Card 3: #a1e3d8 Mint */}
-                  <div className="relative overflow-hidden p-3.5 rounded-[20px] bg-[#a1e3d8] text-teal-950 border border-teal-300 flex flex-col items-center text-center shadow-[0_10px_24px_rgba(161,227,216,0.3)]">
-                    <div className="absolute -right-5 -bottom-6 w-20 h-20 rounded-full bg-white/25 pointer-events-none" />
-                    <div className="w-9 h-9 rounded-xl bg-white/50 border border-white/60 flex items-center justify-center shrink-0 mb-1">
-                      <ShieldCheck className="w-4 h-4 text-teal-900" />
-                    </div>
-                    <div className="leading-tight relative z-10">
-                      <div className="text-[16px] font-black tracking-tight leading-none text-teal-950">Up to 1080P</div>
-                      <div className="text-[10px] font-extrabold text-teal-900 mt-1">Maximum Quality</div>
-                    </div>
+                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center">
+                    <div className="text-[18px] font-black text-cyan-400">Instant</div>
+                    <div className="text-[10px] font-bold text-slate-300 mt-0.5">Drive Access</div>
                   </div>
-
+                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center">
+                    <div className="text-[18px] font-black text-rose-400">100%</div>
+                    <div className="text-[10px] font-bold text-slate-300 mt-0.5">Watermark Free</div>
+                  </div>
                 </div>
 
               </div>
 
-              {/* Right Column: 3 Phone Mockups (Matches Screenshot Exactly: Ulti Duniya, Mad Scientist with Orange Border, Sheru Bhai) */}
-              <div className="lg:col-span-5 flex flex-col items-center justify-center relative mt-1 sm:mt-0">
-                <div 
-                  className="pointer-events-none absolute inset-0 -m-6 rounded-full opacity-90 z-0"
-                  style={{
-                    background: 'radial-gradient(circle at 50% 50%, rgba(255, 107, 0, 0.25) 0%, rgba(161, 227, 216, 0.25) 45%, transparent 72%)'
-                  }}
-                />
-
-                <div className="relative z-10 w-full max-w-[340px] sm:max-w-[380px] h-[240px] sm:h-[310px] lg:h-[345px] flex items-center justify-center">
+              {/* Right Column: Dizozet 3D Showcase Deck */}
+              <div className="lg:col-span-5 flex flex-col items-center justify-center relative mt-2 sm:mt-0">
+                <div className="relative w-full max-w-[340px] sm:max-w-[390px] flex items-center justify-center">
                   
-                  {/* Left Mockup Phone: 1000+ Ulti Pulti Duniya AI Reels (-8deg tilt) */}
-                  <div 
-                    onClick={() => setSelectedPreview({
-                      id: 'ulti-pulti-duniya',
-                      title: '1000+ Ulti Pulti Duniya / Ulti Duniya / Reverse World AI Reels Bundle',
-                      price: 99,
-                      thumbnail: '/images/1000-ulti-pulti-duniya-ulti-duniya-reverse-world-ai-reels-bundle-2.png',
-                      category: 'AI Reels'
-                    })}
-                    className="absolute z-10 w-[104px] sm:w-[142px] lg:w-[162px] aspect-[9/16] rounded-[16px] sm:rounded-[24px] overflow-hidden shadow-[0_12px_28px_rgba(30,15,70,0.2)] sm:shadow-[0_20px_45px_rgba(30,15,70,0.22)] border-[3.5px] sm:border-[5px] border-white transform -rotate-[8deg] -translate-x-[52px] sm:-translate-x-[72px] lg:-translate-x-[82px] translate-y-1 sm:translate-y-2 transition-all hover:scale-105 duration-500 block bg-slate-900 group cursor-pointer"
-                  >
-                    <img 
-                      src="/images/1000-ulti-pulti-duniya-ulti-duniya-reverse-world-ai-reels-bundle-2.png" 
-                      alt="1000+ Ulti Pulti Duniya AI Reels"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent flex flex-col justify-between p-2 sm:p-3 text-white">
-                      <div />
-                      <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white/95 shadow-md flex items-center justify-center mx-auto text-orange-600">
-                        <Play className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 fill-orange-600 ml-0.5" />
-                      </div>
-                      <div>
-                        <span className="text-[7px] sm:text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-[#a1e3d8] block mb-0.5">HOT PREVIEW</span>
-                        <p className="text-[9px] sm:text-[11px] font-extrabold text-white line-clamp-2 leading-tight">1000+ Ulti Pulti Duniya AI Reels</p>
-                      </div>
+                  {/* Floating Glass Pill 1: Top Right Drive Delivery */}
+                  <div className="absolute -top-3 -right-2 sm:-right-4 z-30 p-2.5 px-3 rounded-2xl bg-slate-900/95 border border-emerald-500/40 backdrop-blur-md shadow-xl flex items-center gap-2 text-white animate-bounce" style={{ animationDuration: '4s' }}>
+                    <div className="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                      <Zap className="w-4 h-4 fill-emerald-400" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-black uppercase text-emerald-400 leading-tight">Instant Delivery</div>
+                      <div className="text-[9px] text-slate-300 font-medium">Google Drive Folders</div>
                     </div>
                   </div>
 
-                  {/* Right Mockup Phone: 3000+ Sheru Bhai / Mad Reels (+8deg tilt) */}
-                  <div 
-                    onClick={() => setSelectedPreview({
-                      id: 'sheru-bhai',
-                      title: '3000+ Sheru Bhai Mega Reel Bundle Pack – Viral Comedy',
-                      price: 99,
-                      thumbnail: '/images/1500-ai-funny-kids-reels-bundle-4-2-768x576.jpg',
-                      category: 'Comedy Reels'
-                    })}
-                    className="absolute z-10 w-[104px] sm:w-[142px] lg:w-[162px] aspect-[9/16] rounded-[16px] sm:rounded-[24px] overflow-hidden shadow-[0_12px_28px_rgba(30,15,70,0.2)] sm:shadow-[0_20px_45px_rgba(30,15,70,0.22)] border-[3.5px] sm:border-[5px] border-white transform rotate-[8deg] translate-x-[52px] sm:translate-x-[72px] lg:translate-x-[82px] translate-y-1 sm:translate-y-2 transition-all hover:scale-105 duration-500 block bg-slate-900 group cursor-pointer"
-                  >
-                    <img 
-                      src="/images/1500-ai-funny-kids-reels-bundle-4-2-768x576.jpg" 
-                      alt="Sheru Bhai Reels"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent flex flex-col justify-between p-2 sm:p-3 text-white">
-                      <div />
-                      <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white/95 shadow-md flex items-center justify-center mx-auto text-orange-600">
-                        <Play className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 fill-orange-600 ml-0.5" />
-                      </div>
-                      <div>
-                        <span className="text-[7px] sm:text-[8.5px] font-extrabold uppercase tracking-[0.12em] text-[#a1e3d8] block mb-0.5">PREVIEW</span>
-                        <p className="text-[9px] sm:text-[11px] font-extrabold text-white line-clamp-2 leading-tight">3000+ Sheru Bhai Mega Reel Pack</p>
-                      </div>
+                  {/* Floating Glass Pill 2: Bottom Left Creator Rating */}
+                  <div className="absolute -bottom-3 -left-2 sm:-left-4 z-30 p-2.5 px-3 rounded-2xl bg-slate-900/95 border border-amber-500/40 backdrop-blur-md shadow-xl flex items-center gap-2 text-white">
+                    <div className="w-7 h-7 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                      <Star className="w-4 h-4 fill-amber-400" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-black uppercase text-amber-400 leading-tight">4.9 / 5 Rating</div>
+                      <div className="text-[9px] text-slate-300 font-medium">3,400+ Indian Creators</div>
                     </div>
                   </div>
 
-                  {/* Center Mockup Phone: 1500+ Mad Scientist Reels (Matches Screenshot with Orange Frame & Play Button) */}
+                  {/* Central Showcase Smartphone Frame */}
                   <div 
-                    onClick={() => setSelectedPreview({
-                      id: 'mad-scientist',
-                      title: '1500+ Mad Scientist Reels Bundle – AI Story & Pookie Voice Videos',
+                    onClick={() => setSelectedPreview(previewSamples[0] || {
+                      id: 'gta-6',
+                      title: '2000+ GTA 6 Vice City 4K Viral Reels Bundle',
                       price: 99,
-                      thumbnail: '/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg',
-                      category: 'AI Story Reels'
+                      thumbnail: '/images/2000-gta-6-viral-reels-bundle.png',
+                      category: 'Gaming & AI',
+                      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
                     })}
-                    className="relative z-20 w-[126px] sm:w-[170px] lg:w-[195px] aspect-[9/16] rounded-[20px] sm:rounded-[26px] overflow-hidden shadow-[0_16px_36px_rgba(255,107,0,0.3)] sm:shadow-[0_26px_60px_rgba(255,107,0,0.38)] border-[4.5px] sm:border-[6px] border-orange-500 -translate-y-1 sm:-translate-y-2 transition-all hover:scale-[1.04] duration-500 block bg-slate-900 group cursor-pointer"
+                    className="relative z-20 w-[210px] sm:w-[245px] aspect-[9/16] rounded-[32px] overflow-hidden shadow-[0_25px_60px_rgba(0,0,0,0.8)] border-[5px] border-slate-700 hover:border-amber-400 transition-all duration-500 cursor-pointer group bg-slate-950"
                   >
                     <img 
-                      src="/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg" 
-                      alt="1500+ Mad Scientist Reels Bundle"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      src={previewSamples[0]?.thumbnail || '/images/2000-gta-6-viral-reels-bundle.png'}
+                      alt="Featured Viral Reel Preview"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      onError={(e) => {
+                        e.target.src = '/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg';
+                      }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent flex flex-col justify-between p-2.5 sm:p-3.5 text-white">
-                      <div />
-                      <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-white shadow-xl flex items-center justify-center mx-auto text-orange-600 group-hover:scale-110 transition-transform">
-                        <Play className="w-3 h-3 sm:w-4 sm:h-4 fill-orange-600 ml-0.5" />
+
+                    {/* Smartphone Bezel Glass Overlays */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent flex flex-col justify-between p-3.5 text-white">
+                      
+                      {/* Top Bar with Dynamic Tag */}
+                      <div className="flex items-center justify-between">
+                        <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow-md">
+                          🔥 Top Viral Pick
+                        </span>
+                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm text-slate-200 border border-white/10">
+                          1080p FHD
+                        </span>
                       </div>
-                      <div>
-                        <span className="text-[7.5px] sm:text-[9px] font-black uppercase tracking-[0.14em] text-amber-300 block mb-0.5 sm:mb-1">HOT PREVIEW</span>
-                        <p className="text-[10.5px] sm:text-[12.5px] font-black text-white line-clamp-2 leading-snug">1500+ Mad Scientist Reels Bundle</p>
+
+                      {/* Center Play Button */}
+                      <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 text-slate-950 shadow-2xl flex items-center justify-center mx-auto group-hover:scale-115 transition-transform">
+                        <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
                       </div>
+
+                      {/* Bottom Info Card */}
+                      <div className="p-2.5 rounded-xl bg-slate-900/90 border border-white/10 backdrop-blur-md space-y-1">
+                        <span className="text-[8px] font-extrabold uppercase text-amber-300 tracking-wider block">
+                          Click To Watch Demo
+                        </span>
+                        <p className="text-[11px] font-black text-white line-clamp-1 leading-tight">
+                          {previewSamples[0]?.title || '2000+ GTA 6 Viral Reels Bundle'}
+                        </p>
+                        <div className="flex items-center justify-between text-[9px] text-slate-300 font-bold pt-0.5">
+                          <span className="text-emerald-400">Zero Watermark</span>
+                          <span className="text-amber-300">₹{previewSamples[0]?.price || 99}</span>
+                        </div>
+                      </div>
+
                     </div>
                   </div>
 
                 </div>
 
-                {/* Sub-strip badges (#a1e3d8 & Orange) */}
-                <div className="relative z-10 flex items-center justify-center gap-2 sm:gap-3 mt-2 sm:mt-3">
-                  <span className="px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-[#a1e3d8] text-teal-950 border border-white shadow-xs">
-                    9:16 Vertical
+                {/* Sub-strip badges */}
+                <div className="relative z-10 flex items-center justify-center gap-2 sm:gap-3 mt-3 sm:mt-4">
+                  <span className="px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-800 text-slate-200 border border-slate-700 shadow-xs">
+                    9:16 Vertical Ratio
                   </span>
-                  <span className="px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-xs">
-                    1080P Available
+                  <span className="px-3 py-1 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-xs">
+                    Commercial Rights (MRR)
                   </span>
                 </div>
 
@@ -495,8 +488,9 @@ export default function HomePage() {
                     }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent flex flex-col justify-between p-2.5 text-white">
-                    <span className="self-start text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#a1e3d8] text-teal-950 shadow-xs">
-                      {item.sampleTag || 'AI Reels'}
+                    <span className="self-start text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 shadow-xs flex items-center gap-1">
+                      <Play className="w-2 h-2 fill-slate-950" />
+                      <span>{item.category || item.sampleTag || 'AI Reels'}</span>
                     </span>
                     <div className="w-8 h-8 rounded-full bg-white text-orange-600 shadow-md flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
                       <Play className="w-3 h-3 fill-orange-600 ml-0.5" />
@@ -591,34 +585,34 @@ export default function HomePage() {
          ======================================================== */}
       <section id="dizozet-plans" className="py-8 sm:py-12">
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-          <div className="rounded-[28px] sm:rounded-[36px] bg-gradient-to-br from-slate-950 via-[#182624] to-[#12221f] border border-[#a1e3d8]/40 p-6 sm:p-10 lg:p-12 shadow-2xl text-white relative overflow-hidden">
+          <div className="rounded-[28px] sm:rounded-[36px] bg-gradient-to-br from-[#080d1a] via-[#0f172a] to-[#14233c] border border-amber-500/30 p-6 sm:p-10 lg:p-12 shadow-2xl text-white relative overflow-hidden">
             
-            {/* Background Glows (#a1e3d8 and Orange) */}
-            <div className="absolute top-0 right-0 w-96 h-96 bg-[#a1e3d8]/15 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-96 h-96 bg-orange-500/15 rounded-full blur-3xl pointer-events-none" />
+            {/* Background Glows (Amber and Cyan) */}
+            <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute bottom-0 left-0 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
 
             <div className="relative z-10 max-w-4xl mx-auto text-center space-y-4">
               
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#a1e3d8]/20 border border-[#a1e3d8]/40 text-[#a1e3d8] text-xs font-black uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-[#a1e3d8]" />
-                <span>ALL-IN-ONE MEGA PASS</span>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-black uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>{storeConfig?.allInOnePlan?.badge || 'ALL-IN-ONE MEGA PASS'}</span>
               </div>
 
               <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight">
-                Unlock Every Reels Bundle in One Plan
+                {storeConfig?.allInOnePlan?.title || 'Unlock Every Reels Bundle in One Plan'}
               </h2>
 
               <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto">
-                Choose Personal or Reseller access, pay once, and unlock every bundle included with your plan.
+                {storeConfig?.allInOnePlan?.subtitle || 'Choose Personal or Reseller access, pay once, and unlock every bundle included with your plan.'}
               </p>
 
               {/* Tab Switcher */}
-              <div className="inline-flex p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-inner max-w-md w-full justify-center gap-1 mt-2">
+              <div className="inline-flex p-1.5 rounded-2xl bg-slate-900/95 border border-slate-800 shadow-inner max-w-md w-full justify-center gap-1 mt-2">
                 <button
                   onClick={() => setActivePlanTab('personal')}
                   className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
                     activePlanTab === 'personal'
-                      ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md'
+                      ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black shadow-md'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -628,7 +622,7 @@ export default function HomePage() {
                   onClick={() => setActivePlanTab('reseller')}
                   className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${
                     activePlanTab === 'reseller'
-                      ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md'
+                      ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black shadow-md'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -637,80 +631,83 @@ export default function HomePage() {
               </div>
 
               {/* Plan Card */}
-              <div className="mt-6 pt-4 max-w-2xl mx-auto bg-white/5 border border-[#a1e3d8]/30 backdrop-blur-xl rounded-[28px] p-6 sm:p-8 text-left space-y-6">
+              <div className="mt-6 pt-4 max-w-2xl mx-auto bg-slate-900/80 border border-slate-700/80 backdrop-blur-xl rounded-[28px] p-6 sm:p-8 text-left space-y-6 shadow-xl">
                 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-[#a1e3d8] block mb-1">
-                      {activePlanTab === 'personal' ? 'POPULAR PERSONAL ACCESS' : 'COMMERCIAL RESELLER LICENSE'}
+                    <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block mb-1">
+                      {activePlanTab === 'personal' 
+                        ? (storeConfig?.allInOnePlan?.personalBadge || 'POPULAR PERSONAL ACCESS') 
+                        : (storeConfig?.allInOnePlan?.resellerBadge || 'COMMERCIAL RESELLER LICENSE')}
                     </span>
                     <h3 className="text-xl sm:text-2xl font-black text-white">
-                      {activePlanTab === 'personal' ? 'All Bundles – Personal Use' : 'All Bundles – Commercial Reseller Rights'}
+                      {activePlanTab === 'personal' 
+                        ? (storeConfig?.allInOnePlan?.personalTitle || 'All Bundles – Personal Use') 
+                        : (storeConfig?.allInOnePlan?.resellerTitle || 'All Bundles – Commercial Reseller Rights')}
                     </h3>
                     <p className="text-xs text-slate-400 mt-1">
                       {activePlanTab === 'personal' 
-                        ? 'Premium ready-to-post reels for your own pages and channels.'
-                        : 'Full commercial resale license to sell directly to clients & keep 100% profit.'}
+                        ? (storeConfig?.allInOnePlan?.personalDescription || 'Premium ready-to-post reels for your own pages and channels.')
+                        : (storeConfig?.allInOnePlan?.resellerDescription || 'Full commercial resale license to sell directly to clients & keep 100% profit.')}
                     </p>
                   </div>
 
                   <div className="text-left sm:text-right shrink-0">
-                    <span className="px-2.5 py-1 rounded-md text-[10px] font-black bg-orange-500/20 text-orange-400 border border-orange-500/40 inline-block mb-1">
-                      {activePlanTab === 'personal' ? '79% OFF' : '80% OFF'}
+                    <span className="px-2.5 py-1 rounded-md text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-block mb-1">
+                      {activePlanTab === 'personal' 
+                        ? (storeConfig?.allInOnePlan?.personalDiscount || '79% OFF') 
+                        : (storeConfig?.allInOnePlan?.resellerDiscount || '80% OFF')}
                     </span>
                     <div className="flex items-baseline gap-2">
                       <span className="text-3xl sm:text-4xl font-black text-white">
-                        ₹{activePlanTab === 'personal' ? '549' : '999'}
+                        ₹{activePlanTab === 'personal' ? (storeConfig?.allInOnePlan?.personalPrice ?? 549) : (storeConfig?.allInOnePlan?.resellerPrice ?? 999)}
                       </span>
                       <span className="text-sm text-slate-400 line-through">
-                        ₹{activePlanTab === 'personal' ? '2599' : '4999'}
+                        ₹{activePlanTab === 'personal' ? (storeConfig?.allInOnePlan?.personalOriginalPrice ?? 2599) : (storeConfig?.allInOnePlan?.resellerOriginalPrice ?? 4999)}
                       </span>
                     </div>
                     <span className="text-[11px] text-slate-400 block">Pay once • Instant Google Drive access</span>
                   </div>
                 </div>
 
-                {/* Checklist */}
+                {/* Dynamic Checklist */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-200">
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#a1e3d8] shrink-0" />
-                    <span>Access to 135+ published reels bundles</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#a1e3d8] shrink-0" />
-                    <span>192,000+ vertical video clips in 1080p FHD</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#a1e3d8] shrink-0" />
-                    <span>100% Watermark-Free & Unbranded</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#a1e3d8] shrink-0" />
-                    <span>Instant Google Drive folder access</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#a1e3d8] shrink-0" />
-                    <span>
-                      {activePlanTab === 'personal' ? 'Lifetime personal channels usage' : 'Commercial resell license (Keep 100% profits)'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#a1e3d8] shrink-0" />
-                    <span>Free future bundle updates added directly</span>
-                  </div>
+                  {((activePlanTab === 'personal' 
+                    ? storeConfig?.allInOnePlan?.personalFeatures 
+                    : storeConfig?.allInOnePlan?.resellerFeatures) || [
+                      "Access to 165+ published reels bundles",
+                      "222,000+ vertical video clips in 1080p FHD",
+                      "100% Watermark-Free & Unbranded",
+                      "Instant Google Drive folder access",
+                      activePlanTab === 'personal' ? "Lifetime personal channels usage" : "Commercial resell license (Keep 100% profits)",
+                      "Free future bundle updates added directly"
+                    ]).map((feat, fIdx) => (
+                    <div key={fIdx} className="flex items-center gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span>{feat}</span>
+                    </div>
+                  ))}
                 </div>
 
-                {/* Action CTA */}
-                <button
-                  onClick={() => handlePlanCheckout(activePlanTab)}
-                  className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-xl shadow-orange-500/30 active:scale-98 transition-all"
-                >
-                  <Zap className="w-5 h-5 fill-white" />
-                  <span>
-                    Get {activePlanTab === 'personal' ? 'Personal Access for ₹549' : 'Reseller License for ₹999'}
-                  </span>
-                  <ArrowRight className="w-5 h-5" />
-                </button>
+                {/* Direct WhatsApp Action CTA Button */}
+                <div className="space-y-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handlePlanWhatsAppOrder(activePlanTab)}
+                    className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 via-green-600 to-emerald-500 hover:from-emerald-500 hover:to-green-500 text-white font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-xl shadow-green-600/30 active:scale-98 transition-all group cursor-pointer"
+                  >
+                    <MessageCircle className="w-5 h-5 fill-white group-hover:scale-110 transition-transform" />
+                    <span>
+                      Order via WhatsApp • ₹{activePlanTab === 'personal' ? (storeConfig?.allInOnePlan?.personalPrice ?? 549) : (storeConfig?.allInOnePlan?.resellerPrice ?? 999)}
+                    </span>
+                    <ArrowRight className="w-4 h-4 ml-1" />
+                  </button>
+
+                  <div className="flex items-center justify-center gap-2 text-[11px] text-emerald-400 font-bold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>Direct WhatsApp Order • Instant Google Drive Delivery within 2 minutes</span>
+                  </div>
+                </div>
 
               </div>
 

@@ -61,7 +61,9 @@ import {
   Folder,
   FolderCheck,
   CheckSquare,
-  Square
+  Square,
+  Video,
+  Play
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { syncSettingsToFirestore, fetchSettingsFromFirestore, fetchProductsFromFirestore } from '../services/firebase';
@@ -82,6 +84,10 @@ export default function AdminDashboard() {
     addReview,
     updateReview,
     deleteReview,
+    previewVideos,
+    addPreviewVideo,
+    updatePreviewVideo,
+    deletePreviewVideo,
     adminPassword,
     isAdminAuthenticated,
     loginAdmin,
@@ -142,6 +148,159 @@ export default function AdminDashboard() {
   const [isAddCouponModalOpen, setIsAddCouponModalOpen] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState(null);
   const [isManualOrderModalOpen, setIsManualOrderModalOpen] = useState(false);
+
+  // All-in-One Mega Pass Form State
+  const [plansForm, setPlansForm] = useState(() => ({
+    badge: storeConfig?.allInOnePlan?.badge || "ALL-IN-ONE MEGA PASS",
+    title: storeConfig?.allInOnePlan?.title || "Unlock Every Reels Bundle in One Plan",
+    subtitle: storeConfig?.allInOnePlan?.subtitle || "Choose Personal or Reseller access, pay once, and unlock every bundle with instant Google Drive delivery.",
+    personalTitle: storeConfig?.allInOnePlan?.personalTitle || "All Bundles – Personal Use",
+    personalBadge: storeConfig?.allInOnePlan?.personalBadge || "POPULAR PERSONAL ACCESS",
+    personalDescription: storeConfig?.allInOnePlan?.personalDescription || "Premium ready-to-post reels for your own pages and channels.",
+    personalPrice: storeConfig?.allInOnePlan?.personalPrice ?? 549,
+    personalOriginalPrice: storeConfig?.allInOnePlan?.personalOriginalPrice ?? 2599,
+    personalDiscount: storeConfig?.allInOnePlan?.personalDiscount || "79% OFF",
+    personalFeaturesText: (storeConfig?.allInOnePlan?.personalFeatures || [
+      "Access to 165+ published reels bundles",
+      "222,000+ vertical video clips in 1080p FHD",
+      "100% Watermark-Free & Unbranded",
+      "Instant Google Drive folder access",
+      "Lifetime personal channels usage",
+      "Free future bundle updates added directly"
+    ]).join('\n'),
+    resellerTitle: storeConfig?.allInOnePlan?.resellerTitle || "All Bundles – Commercial Reseller Rights",
+    resellerBadge: storeConfig?.allInOnePlan?.resellerBadge || "COMMERCIAL RESELLER LICENSE",
+    resellerDescription: storeConfig?.allInOnePlan?.resellerDescription || "Full commercial resale license to sell directly to clients & keep 100% profit.",
+    resellerPrice: storeConfig?.allInOnePlan?.resellerPrice ?? 999,
+    resellerOriginalPrice: storeConfig?.allInOnePlan?.resellerOriginalPrice ?? 4999,
+    resellerDiscount: storeConfig?.allInOnePlan?.resellerDiscount || "80% OFF",
+    resellerFeaturesText: (storeConfig?.allInOnePlan?.resellerFeatures || [
+      "Access to 165+ published reels bundles",
+      "222,000+ vertical video clips in 1080p FHD",
+      "100% Watermark-Free & Unbranded",
+      "Instant Google Drive folder access",
+      "Commercial resell license (Keep 100% profits)",
+      "Free future bundle updates added directly"
+    ]).join('\n'),
+    whatsappNumber: storeConfig?.allInOnePlan?.whatsappNumber || "917895768118",
+    whatsappButtonText: storeConfig?.allInOnePlan?.whatsappButtonText || "Order on WhatsApp (Instant Drive Access)"
+  }));
+
+  // Sync plansForm when storeConfig updates
+  useEffect(() => {
+    if (storeConfig?.allInOnePlan) {
+      const p = storeConfig.allInOnePlan;
+      setPlansForm({
+        badge: p.badge || "ALL-IN-ONE MEGA PASS",
+        title: p.title || "Unlock Every Reels Bundle in One Plan",
+        subtitle: p.subtitle || "Choose Personal or Reseller access, pay once, and unlock every bundle with instant Google Drive delivery.",
+        personalTitle: p.personalTitle || "All Bundles – Personal Use",
+        personalBadge: p.personalBadge || "POPULAR PERSONAL ACCESS",
+        personalDescription: p.personalDescription || "Premium ready-to-post reels for your own pages and channels.",
+        personalPrice: p.personalPrice ?? 549,
+        personalOriginalPrice: p.personalOriginalPrice ?? 2599,
+        personalDiscount: p.personalDiscount || "79% OFF",
+        personalFeaturesText: (p.personalFeatures || []).join('\n'),
+        resellerTitle: p.resellerTitle || "All Bundles – Commercial Reseller Rights",
+        resellerBadge: p.resellerBadge || "COMMERCIAL RESELLER LICENSE",
+        resellerDescription: p.resellerDescription || "Full commercial resale license to sell directly to clients & keep 100% profit.",
+        resellerPrice: p.resellerPrice ?? 999,
+        resellerOriginalPrice: p.resellerOriginalPrice ?? 4999,
+        resellerDiscount: p.resellerDiscount || "80% OFF",
+        resellerFeaturesText: (p.resellerFeatures || []).join('\n'),
+        whatsappNumber: p.whatsappNumber || "917895768118",
+        whatsappButtonText: p.whatsappButtonText || "Order on WhatsApp (Instant Drive Access)"
+      });
+    }
+  }, [storeConfig?.allInOnePlan]);
+
+  const handleSaveAllInOnePlan = (e) => {
+    e?.preventDefault();
+    const personalFeatures = plansForm.personalFeaturesText.split('\n').map(s => s.trim()).filter(Boolean);
+    const resellerFeatures = plansForm.resellerFeaturesText.split('\n').map(s => s.trim()).filter(Boolean);
+    const updatedPlan = {
+      badge: plansForm.badge,
+      title: plansForm.title,
+      subtitle: plansForm.subtitle,
+      personalTitle: plansForm.personalTitle,
+      personalBadge: plansForm.personalBadge,
+      personalDescription: plansForm.personalDescription,
+      personalPrice: Number(plansForm.personalPrice) || 549,
+      personalOriginalPrice: Number(plansForm.personalOriginalPrice) || 2599,
+      personalDiscount: plansForm.personalDiscount,
+      personalFeatures,
+      resellerTitle: plansForm.resellerTitle,
+      resellerBadge: plansForm.resellerBadge,
+      resellerDescription: plansForm.resellerDescription,
+      resellerPrice: Number(plansForm.resellerPrice) || 999,
+      resellerOriginalPrice: Number(plansForm.resellerOriginalPrice) || 4999,
+      resellerDiscount: plansForm.resellerDiscount,
+      resellerFeatures,
+      whatsappNumber: (plansForm.whatsappNumber || '917895768118').trim(),
+      whatsappButtonText: plansForm.whatsappButtonText
+    };
+    const updatedConfig = {
+      ...storeConfig,
+      allInOnePlan: updatedPlan
+    };
+    setStoreConfig(updatedConfig);
+    syncSettingsToFirestore(updatedConfig);
+    showNotification('All-in-One Mega Pass pricing & settings saved!');
+  };
+
+  // Live Demo Preview Videos States
+  const [isAddPreviewModalOpen, setIsAddPreviewModalOpen] = useState(false);
+  const [editingPreview, setEditingPreview] = useState(null);
+  const [testPlayingVideo, setTestPlayingVideo] = useState(null);
+  const [previewForm, setPreviewForm] = useState({
+    title: '',
+    category: 'AI Reels',
+    thumbnail: '',
+    videoUrl: '',
+    price: 99,
+    bundleId: '',
+    quality: '1080p FHD',
+    watermark: 'No Watermark'
+  });
+
+  const handleSaveAddPreview = (e) => {
+    e.preventDefault();
+    if (!previewForm.title.trim()) {
+      alert('Please enter a title for the preview video.');
+      return;
+    }
+    addPreviewVideo({
+      ...previewForm,
+      price: Number(previewForm.price) || 99
+    });
+    showNotification('New preview video added to Live Demo section!');
+    setIsAddPreviewModalOpen(false);
+    setPreviewForm({
+      title: '',
+      category: 'AI Reels',
+      thumbnail: '',
+      videoUrl: '',
+      price: 99,
+      bundleId: '',
+      quality: '1080p FHD',
+      watermark: 'No Watermark'
+    });
+  };
+
+  const handleSaveEditPreview = (e) => {
+    e.preventDefault();
+    if (!editingPreview) return;
+    updatePreviewVideo(editingPreview.id, editingPreview);
+    showNotification('Preview video updated successfully!');
+    setEditingPreview(null);
+  };
+
+  const handleDeletePreview = (id) => {
+    if (window.confirm('Are you sure you want to remove this preview video from the homepage?')) {
+      deletePreviewVideo(id);
+      showNotification('Preview video deleted.');
+    }
+  };
 
   // Password Change State
   const [pwdForm, setPwdForm] = useState({ current: '', newPwd: '', confirm: '' });
@@ -991,6 +1150,8 @@ export default function AdminDashboard() {
     { id: 'orders', label: `Orders & Dispatch (${orders.length})`, icon: ShoppingCart },
     { id: 'reels', label: `Reels Bundles (${reelsBundles.length})`, icon: Film },
     { id: 'digital', label: `Digital Products (${digitalProducts.length})`, icon: Download },
+    { id: 'plans', label: 'All-in-One Mega Pass', icon: Sparkles },
+    { id: 'previews', label: `Video Previews (${previewVideos?.length || 0})`, icon: Video },
     { id: 'reviews', label: `Reviews & Ratings (${reviews.length})`, icon: Star },
     { id: 'coupons', label: `Coupons & Offers (${coupons.length})`, icon: Tag },
     { id: 'banner', label: 'Flash Sale Banner', icon: Zap },
@@ -2420,6 +2581,362 @@ export default function AdminDashboard() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+
+            </div>
+          )}
+
+          {/* ==================================================== */}
+          {/* 4B. ALL-IN-ONE MEGA PASS CONFIGURATION TAB           */}
+          {/* ==================================================== */}
+          {effectiveTab === 'plans' && (
+            <div className={`p-6 sm:p-8 rounded-3xl border shadow-sm space-y-6 max-w-4xl ${bgCard}`}>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
+                    <h3 className="font-black text-lg text-white">All-in-One Mega Pass Settings & Pricing</h3>
+                  </div>
+                  <p className={`text-xs ${textMuted} mt-1`}>
+                    Edit the "Unlock Every Reels Bundle in One Plan" section headline, prices, WhatsApp number, and perks.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveAllInOnePlan}
+                  className="px-6 py-2.5 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-orange-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 shrink-0 cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Save Pass Settings</span>
+                </button>
+              </div>
+
+              {/* Section Header Controls */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-black uppercase mb-1.5 text-amber-400">Section Badge</label>
+                  <input
+                    type="text"
+                    value={plansForm.badge}
+                    onChange={(e) => setPlansForm(prev => ({ ...prev, badge: e.target.value }))}
+                    placeholder="ALL-IN-ONE MEGA PASS"
+                    className={`w-full px-4 py-2.5 text-xs rounded-xl border font-bold focus:outline-none focus:border-amber-400 ${inputBg}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-black uppercase mb-1.5 text-emerald-400">WhatsApp Order Mobile Number</label>
+                  <input
+                    type="text"
+                    value={plansForm.whatsappNumber}
+                    onChange={(e) => setPlansForm(prev => ({ ...prev, whatsappNumber: e.target.value }))}
+                    placeholder="917895768118"
+                    className={`w-full px-4 py-2.5 text-xs rounded-xl border font-bold focus:outline-none focus:border-emerald-400 ${inputBg}`}
+                  />
+                  <span className="text-[10px] text-slate-400 mt-1 block">Includes country code (e.g. 917895768118). When visitors click buy on these plans, it opens WhatsApp directly.</span>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-black uppercase mb-1.5">Section Main Headline</label>
+                  <input
+                    type="text"
+                    value={plansForm.title}
+                    onChange={(e) => setPlansForm(prev => ({ ...prev, title: e.target.value }))}
+                    placeholder="Unlock Every Reels Bundle in One Plan"
+                    className={`w-full px-4 py-2.5 text-xs rounded-xl border font-bold focus:outline-none focus:border-amber-400 ${inputBg}`}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-black uppercase mb-1.5">Section Subtitle</label>
+                  <input
+                    type="text"
+                    value={plansForm.subtitle}
+                    onChange={(e) => setPlansForm(prev => ({ ...prev, subtitle: e.target.value }))}
+                    placeholder="Choose Personal or Reseller access, pay once, and unlock every bundle with instant Google Drive delivery."
+                    className={`w-full px-4 py-2.5 text-xs rounded-xl border font-medium focus:outline-none focus:border-amber-400 ${inputBg}`}
+                  />
+                </div>
+              </div>
+
+              {/* Two Column Cards for Personal vs Reseller Plans */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                
+                {/* 1. Personal Lifetime Access Plan */}
+                <div className={`p-5 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'} space-y-4`}>
+                  <div className="flex items-center justify-between border-b pb-2 border-slate-700/50">
+                    <span className="text-xs font-black uppercase tracking-wider text-amber-400">Personal Access Plan</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">Standard</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase mb-1">Plan Title</label>
+                    <input
+                      type="text"
+                      value={plansForm.personalTitle}
+                      onChange={(e) => setPlansForm(prev => ({ ...prev, personalTitle: e.target.value }))}
+                      className={`w-full px-3 py-2 text-xs rounded-xl border font-semibold ${inputBg}`}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-black uppercase mb-1 text-emerald-400">Offer Price (₹)</label>
+                      <input
+                        type="number"
+                        value={plansForm.personalPrice}
+                        onChange={(e) => setPlansForm(prev => ({ ...prev, personalPrice: e.target.value }))}
+                        className={`w-full px-3 py-2 text-sm font-black text-emerald-400 rounded-xl border ${inputBg}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase mb-1 text-slate-400">Cut Price (₹)</label>
+                      <input
+                        type="number"
+                        value={plansForm.personalOriginalPrice}
+                        onChange={(e) => setPlansForm(prev => ({ ...prev, personalOriginalPrice: e.target.value }))}
+                        className={`w-full px-3 py-2 text-xs rounded-xl border line-through text-slate-400 ${inputBg}`}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase mb-1">Discount Tag (e.g. 79% OFF)</label>
+                    <input
+                      type="text"
+                      value={plansForm.personalDiscount}
+                      onChange={(e) => setPlansForm(prev => ({ ...prev, personalDiscount: e.target.value }))}
+                      className={`w-full px-3 py-2 text-xs rounded-xl border font-semibold ${inputBg}`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase mb-1">Description</label>
+                    <input
+                      type="text"
+                      value={plansForm.personalDescription}
+                      onChange={(e) => setPlansForm(prev => ({ ...prev, personalDescription: e.target.value }))}
+                      className={`w-full px-3 py-2 text-xs rounded-xl border ${inputBg}`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase mb-1">Plan Perks / Features (1 per line)</label>
+                    <textarea
+                      rows={5}
+                      value={plansForm.personalFeaturesText}
+                      onChange={(e) => setPlansForm(prev => ({ ...prev, personalFeaturesText: e.target.value }))}
+                      className={`w-full p-3 text-xs rounded-xl border font-mono ${inputBg}`}
+                    />
+                  </div>
+                </div>
+
+                {/* 2. Reseller Commercial License Plan */}
+                <div className={`p-5 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'} space-y-4`}>
+                  <div className="flex items-center justify-between border-b pb-2 border-slate-700/50">
+                    <span className="text-xs font-black uppercase tracking-wider text-emerald-400">Reseller License Plan</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">100% Profit</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase mb-1">Plan Title</label>
+                    <input
+                      type="text"
+                      value={plansForm.resellerTitle}
+                      onChange={(e) => setPlansForm(prev => ({ ...prev, resellerTitle: e.target.value }))}
+                      className={`w-full px-3 py-2 text-xs rounded-xl border font-semibold ${inputBg}`}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-black uppercase mb-1 text-emerald-400">Offer Price (₹)</label>
+                      <input
+                        type="number"
+                        value={plansForm.resellerPrice}
+                        onChange={(e) => setPlansForm(prev => ({ ...prev, resellerPrice: e.target.value }))}
+                        className={`w-full px-3 py-2 text-sm font-black text-emerald-400 rounded-xl border ${inputBg}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase mb-1 text-slate-400">Cut Price (₹)</label>
+                      <input
+                        type="number"
+                        value={plansForm.resellerOriginalPrice}
+                        onChange={(e) => setPlansForm(prev => ({ ...prev, resellerOriginalPrice: e.target.value }))}
+                        className={`w-full px-3 py-2 text-xs rounded-xl border line-through text-slate-400 ${inputBg}`}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase mb-1">Discount Tag (e.g. 80% OFF)</label>
+                    <input
+                      type="text"
+                      value={plansForm.resellerDiscount}
+                      onChange={(e) => setPlansForm(prev => ({ ...prev, resellerDiscount: e.target.value }))}
+                      className={`w-full px-3 py-2 text-xs rounded-xl border font-semibold ${inputBg}`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase mb-1">Description</label>
+                    <input
+                      type="text"
+                      value={plansForm.resellerDescription}
+                      onChange={(e) => setPlansForm(prev => ({ ...prev, resellerDescription: e.target.value }))}
+                      className={`w-full px-3 py-2 text-xs rounded-xl border ${inputBg}`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase mb-1">Plan Perks / Features (1 per line)</label>
+                    <textarea
+                      rows={5}
+                      value={plansForm.resellerFeaturesText}
+                      onChange={(e) => setPlansForm(prev => ({ ...prev, resellerFeaturesText: e.target.value }))}
+                      className={`w-full p-3 text-xs rounded-xl border font-mono ${inputBg}`}
+                    />
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Action Save Button */}
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSaveAllInOnePlan}
+                  className="px-7 py-3 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 text-slate-950 font-black text-xs rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Save & Sync All-in-One Pass Changes</span>
+                </button>
+              </div>
+
+            </div>
+          )}
+
+          {/* ==================================================== */}
+          {/* 4C. VIDEO PREVIEWS (LIVE DEMO) MANAGER TAB           */}
+          {/* ==================================================== */}
+          {effectiveTab === 'previews' && (
+            <div className="space-y-6">
+              
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-black tracking-tight">Live Demo Video Previews Manager</h3>
+                  <p className={`text-xs ${textMuted}`}>
+                    Manage video cards shown under "Preview the Reels Before You Buy (LIVE DEMO)" on the homepage. Add direct video links (.mp4, stream links) so buyers can test actual video samples.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewForm({
+                      title: '',
+                      category: 'AI Reels',
+                      thumbnail: '',
+                      videoUrl: '',
+                      price: 99,
+                      bundleId: '',
+                      quality: '1080p FHD',
+                      watermark: 'No Watermark'
+                    });
+                    setIsAddPreviewModalOpen(true);
+                  }}
+                  className="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" /> + Add Video Demo Card
+                </button>
+              </div>
+
+              {/* Previews Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {(previewVideos || []).map((item) => (
+                  <div key={item.id} className={`p-3.5 rounded-2xl border shadow-sm flex flex-col justify-between ${bgCard}`}>
+                    
+                    <div className="space-y-3">
+                      {/* 9:16 Video Preview / Thumbnail */}
+                      <div className="relative aspect-[9/16] rounded-xl overflow-hidden bg-slate-950 border border-slate-800 group">
+                        <img
+                          src={item.thumbnail || '/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg'}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.target.src = '/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg';
+                          }}
+                        />
+
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent flex flex-col justify-between p-2.5 text-white">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-amber-400 text-slate-950">
+                              {item.category || 'AI Reels'}
+                            </span>
+                            {item.videoUrl ? (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/80 text-white flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                MP4 Video
+                              </span>
+                            ) : (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-300">
+                                Image Only
+                              </span>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setTestPlayingVideo(item)}
+                            className="w-10 h-10 rounded-full bg-white/95 text-orange-600 shadow-xl flex items-center justify-center mx-auto hover:scale-110 active:scale-95 transition-all cursor-pointer"
+                            title="Test Play Demo Video"
+                          >
+                            <Play className="w-4 h-4 fill-orange-600 ml-0.5" />
+                          </button>
+
+                          <div className="flex items-center justify-between text-[10px] text-slate-300 font-bold">
+                            <span>{item.quality || '1080p FHD'}</span>
+                            <span className="text-amber-300 font-black">₹{item.price || 99}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <h4 className="font-bold text-xs line-clamp-2 leading-snug">{item.title}</h4>
+                        {item.videoUrl ? (
+                          <div className={`text-[10px] ${textMuted} truncate mt-1 font-mono`}>
+                            URL: {item.videoUrl}
+                          </div>
+                        ) : (
+                          <div className="text-[10px] text-amber-400 font-semibold mt-1">
+                            ⚠️ No video URL set (shows thumbnail only)
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-3 border-t border-slate-800/60 mt-3">
+                      <button
+                        type="button"
+                        onClick={() => setEditingPreview(item)}
+                        className="flex-1 py-1.5 rounded-lg bg-teal-500/10 text-teal-400 hover:bg-teal-500 hover:text-slate-950 text-xs font-bold transition-all flex items-center justify-center gap-1 border border-teal-500/20 cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Edit Video</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePreview(item.id)}
+                        className="py-1.5 px-2.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white text-xs font-bold transition-all border border-red-500/20 cursor-pointer"
+                        title="Delete Video Card"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                  </div>
+                ))}
               </div>
 
             </div>
@@ -4501,6 +5018,226 @@ export default function AdminDashboard() {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================== */}
+      {/* MODAL: ADD / EDIT PREVIEW VIDEO                      */}
+      {/* ==================================================== */}
+      {(isAddPreviewModalOpen || editingPreview) && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+          <div className={`rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border p-4 sm:p-7 space-y-4 animate-fadeIn text-xs ${bgCard}`}>
+            
+            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+              <h3 className="font-black text-base flex items-center gap-2">
+                <Video className="w-4 h-4 text-amber-400" />
+                <span>{editingPreview ? 'Edit Live Demo Preview Video' : '+ Add Live Demo Preview Video'}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => { setIsAddPreviewModalOpen(false); setEditingPreview(null); }}
+                className="p-1 text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={editingPreview ? handleSaveEditPreview : handleSaveAddPreview} className="space-y-3.5">
+              
+              <div>
+                <label className="block font-extrabold uppercase mb-1">Bundle / Preview Title</label>
+                <input
+                  type="text"
+                  required
+                  value={editingPreview ? editingPreview.title : previewForm.title}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (editingPreview) setEditingPreview(prev => ({ ...prev, title: val }));
+                    else setPreviewForm(prev => ({ ...prev, title: val }));
+                  }}
+                  placeholder="e.g. 1000+ Ulti Pulti Duniya AI Reverse Reels"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border font-bold ${inputBg}`}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-extrabold uppercase mb-1">Category / Tag</label>
+                  <input
+                    type="text"
+                    value={editingPreview ? editingPreview.category : previewForm.category}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (editingPreview) setEditingPreview(prev => ({ ...prev, category: val }));
+                      else setPreviewForm(prev => ({ ...prev, category: val }));
+                    }}
+                    placeholder="e.g. AI Reels, Gaming, Cartoon"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border ${inputBg}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-extrabold uppercase mb-1">Offer Price (₹)</label>
+                  <input
+                    type="number"
+                    value={editingPreview ? editingPreview.price : previewForm.price}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (editingPreview) setEditingPreview(prev => ({ ...prev, price: val }));
+                      else setPreviewForm(prev => ({ ...prev, price: val }));
+                    }}
+                    placeholder="99"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border font-bold ${inputBg}`}
+                  />
+                </div>
+              </div>
+
+              {/* Direct Playable Video URL */}
+              <div>
+                <label className="block font-extrabold uppercase mb-1 text-amber-400">
+                  Direct Video URL (.mp4 or stream link)
+                </label>
+                <input
+                  type="text"
+                  value={editingPreview ? (editingPreview.videoUrl || '') : previewForm.videoUrl}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (editingPreview) setEditingPreview(prev => ({ ...prev, videoUrl: val }));
+                    else setPreviewForm(prev => ({ ...prev, videoUrl: val }));
+                  }}
+                  placeholder="https://.../video.mp4 or Google Drive direct video link"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border font-mono text-[11px] ${inputBg}`}
+                />
+                <span className="text-[10px] text-slate-400 mt-1 block">
+                  Paste direct .mp4 link, Cloudinary, Drive streamable, or CDN video link. When buyers click on the homepage card, this video plays inside the 9:16 smartphone player.
+                </span>
+              </div>
+
+              {/* Thumbnail Image URL */}
+              <div>
+                <label className="block font-extrabold uppercase mb-1">Thumbnail / Cover Image URL</label>
+                <input
+                  type="text"
+                  value={editingPreview ? editingPreview.thumbnail : previewForm.thumbnail}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (editingPreview) setEditingPreview(prev => ({ ...prev, thumbnail: val }));
+                    else setPreviewForm(prev => ({ ...prev, thumbnail: val }));
+                  }}
+                  placeholder="/images/... or https://..."
+                  className={`w-full px-3.5 py-2.5 rounded-xl border font-mono text-[11px] ${inputBg}`}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-extrabold uppercase mb-1">Quality Badge</label>
+                  <input
+                    type="text"
+                    value={editingPreview ? (editingPreview.quality || '1080p FHD') : (previewForm.quality || '1080p FHD')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (editingPreview) setEditingPreview(prev => ({ ...prev, quality: val }));
+                      else setPreviewForm(prev => ({ ...prev, quality: val }));
+                    }}
+                    placeholder="1080p FHD or 4K Ultra HD"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border ${inputBg}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-extrabold uppercase mb-1">Watermark Tag</label>
+                  <input
+                    type="text"
+                    value={editingPreview ? (editingPreview.watermark || 'No Watermark') : (previewForm.watermark || 'No Watermark')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (editingPreview) setEditingPreview(prev => ({ ...prev, watermark: val }));
+                      else setPreviewForm(prev => ({ ...prev, watermark: val }));
+                    }}
+                    placeholder="No Watermark"
+                    className={`w-full px-3.5 py-2.5 rounded-xl border ${inputBg}`}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => { setIsAddPreviewModalOpen(false); setEditingPreview(null); }}
+                  className={`px-4 py-2 rounded-xl font-bold ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'}`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 text-slate-950 font-black shadow-md flex items-center gap-1.5"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{editingPreview ? 'Update Video' : 'Add Preview'}</span>
+                </button>
+              </div>
+
+            </form>
+
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================== */}
+      {/* MODAL: ADMIN TEST VIDEO PLAYER                       */}
+      {/* ==================================================== */}
+      {testPlayingVideo && (
+        <div 
+          onClick={() => setTestPlayingVideo(null)}
+          className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-sm rounded-3xl bg-slate-900 border border-amber-400/50 overflow-hidden shadow-2xl flex flex-col"
+          >
+            <div className="p-3.5 px-4 bg-slate-950/90 border-b border-white/10 flex items-center justify-between text-white">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <span className="text-xs font-black uppercase tracking-wide text-amber-300">
+                  Live Video Test • {testPlayingVideo.category || 'Demo'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTestPlayingVideo(null)}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="relative aspect-[9/16] max-h-[480px] bg-black flex items-center justify-center overflow-hidden">
+              {testPlayingVideo.videoUrl ? (
+                <video
+                  src={testPlayingVideo.videoUrl}
+                  autoPlay
+                  loop
+                  controls
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="text-center p-6 space-y-2">
+                  <Video className="w-12 h-12 text-slate-600 mx-auto" />
+                  <p className="text-xs text-slate-400 font-bold">No video URL has been provided for this item yet.</p>
+                  <p className="text-[11px] text-amber-400">Click Edit to add a playable .mp4 link!</p>
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 bg-slate-950/90 border-t border-white/10 text-white">
+              <h4 className="font-bold text-xs truncate">{testPlayingVideo.title}</h4>
+              <p className="text-[10px] text-slate-400 truncate font-mono mt-0.5">
+                {testPlayingVideo.videoUrl || 'No video link'}
+              </p>
+            </div>
           </div>
         </div>
       )}

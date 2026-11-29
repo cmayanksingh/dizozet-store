@@ -21,7 +21,42 @@ export const initialStoreConfig = {
   guaranteeText: "100% Watermark-Free • 1080p FHD Quality • Instant Google Drive Access • 24/7 WhatsApp Support: 7895768118",
   telegramBotToken: "9053681658:AAHS3b9nluSToqtYeKVjoOv_suDbgdrg4PI",
   telegramChatId: "8920791434",
-  isTelegramNotificationActive: true
+  isTelegramNotificationActive: true,
+  allInOnePlan: {
+    badge: "ALL-IN-ONE MEGA PASS",
+    title: "Unlock Every Reels Bundle in One Plan",
+    subtitle: "Choose Personal or Reseller access, pay once, and unlock every bundle with instant Google Drive delivery.",
+    personalTitle: "All Bundles – Personal Use",
+    personalBadge: "POPULAR PERSONAL ACCESS",
+    personalDescription: "Premium ready-to-post reels for your own pages and channels.",
+    personalPrice: 549,
+    personalOriginalPrice: 2599,
+    personalDiscount: "79% OFF",
+    personalFeatures: [
+      "Access to 165+ published reels bundles",
+      "222,000+ vertical video clips in 1080p FHD",
+      "100% Watermark-Free & Unbranded",
+      "Instant Google Drive folder access",
+      "Lifetime personal channels usage",
+      "Free future bundle updates added directly"
+    ],
+    resellerTitle: "All Bundles – Commercial Reseller Rights",
+    resellerBadge: "COMMERCIAL RESELLER LICENSE",
+    resellerDescription: "Full commercial resale license to sell directly to clients & keep 100% profit.",
+    resellerPrice: 999,
+    resellerOriginalPrice: 4999,
+    resellerDiscount: "80% OFF",
+    resellerFeatures: [
+      "Access to 165+ published reels bundles",
+      "222,000+ vertical video clips in 1080p FHD",
+      "100% Watermark-Free & Unbranded",
+      "Instant Google Drive folder access",
+      "Commercial resell license (Keep 100% profits)",
+      "Free future bundle updates added directly"
+    ],
+    whatsappNumber: "917895768118",
+    whatsappButtonText: "Order on WhatsApp (Instant Drive Access)"
+  }
 };
 
 export const whyChooseUsFeatures = [
@@ -150,4 +185,117 @@ export const upcomingBundlesList = [
   { title: "Calisthenics & Gym Beast Motivation", count: "1800+ Reels", status: "Coming Soon" },
   { title: "Indian Street Food 4K Cinematic", count: "1500+ Reels", status: "In Production" },
   { title: "Space Exploration & Cosmic Mysteries", count: "2000+ Reels", status: "Next Drop" }
+];
+
+export const initialPreviewVideos = [
+  {
+    id: "prev-1",
+    title: "1000+ Ulti Pulti Duniya AI Reverse Reels",
+    category: "AI Reels",
+    thumbnail: "/images/1000-ulti-pulti-duniya-ulti-duniya-reverse-world-ai-reels-bundle-2.png",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    price: 99,
+    bundleId: "rb-1000-ulti-pulti-duniya",
+    quality: "1080p FHD",
+    watermark: "No Watermark"
+  },
+  {
+    id: "prev-2",
+    title: "1500+ Mad Scientist Lab Experiments AI Reels",
+    category: "AI Reels",
+    thumbnail: "/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    price: 99,
+    bundleId: "rb-1500-mad-scientist",
+    quality: "1080p FHD",
+    watermark: "No Watermark"
+  },
+  {
+    id: "prev-3",
+    title: "2000+ GTA 6 Vice City 4K Viral Reels",
+    category: "Gaming & AI",
+    thumbnail: "/images/2000-gta-6-viral-reels-bundle.png",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+    price: 99,
+    bundleId: "rb-2000-gta-6-viral-reels",
+    quality: "4K Ultra HD",
+    watermark: "No Watermark"
+  },
+  {
+    id: "prev-4",
+    title: "4000+ 2D & 3D Viral Cartoon Animation Reels",
+    category: "Cartoon & Kids",
+    thumbnail: "https://media-cdn.cosmofeed.com/chat/Neon-4000--Cartoon-Video-Bundle-2026-10-10-03-03-49.png?w=1200&q=75",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyBlazes.mp4",
+    price: 199,
+    bundleId: "rb-4000-cartoon-bundle",
+    quality: "1080p FHD",
+    watermark: "No Watermark"
+  },
+  {
+    id: "prev-5",
+    title: "4500+ Billionaire Luxury Lifestyle & Cars",
+    category: "Luxury Reels",
+    thumbnail: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&q=80",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+    price: 99,
+    bundleId: "rb-luxury-lifestyle",
+    quality: "1080p FHD",
+    watermark: "No Watermark"
+  },
+  {
+    id: "prev-6",
+    title: "3000+ Sanatan Dharma & Mahadev Devotional Reels",
+    category: "Devotional",
+    thumbnail: "https://images.unsplash.com/photo-1545235617-9465d2a55698?w=800&q=80",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+    price: 99,
+    bundleId: "rb-sanatan-dharma",
+    quality: "1080p FHD",
+    watermark: "No Watermark"
+  },
+  {
+    id: "prev-7",
+    title: "2500+ Funny Baby & Cute Dancing Kids Reels",
+    category: "Baby Reels",
+    thumbnail: "https://images.unsplash.com/photo-1519689680058-324335c77eba?w=800&q=80",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackSeeTheWorld.mp4",
+    price: 99,
+    bundleId: "rb-baby-dancing",
+    quality: "1080p FHD",
+    watermark: "No Watermark"
+  },
+  {
+    id: "prev-8",
+    title: "1800+ Health Awareness & Doctor Explains 3D",
+    category: "Health & Life",
+    thumbnail: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&q=80",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+    price: 99,
+    bundleId: "rb-health-awareness",
+    quality: "1080p FHD",
+    watermark: "No Watermark"
+  },
+  {
+    id: "prev-9",
+    title: "2000+ AI Influencer Model & Fashion Reels",
+    category: "AI Influencers",
+    thumbnail: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&q=80",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4",
+    price: 99,
+    bundleId: "rb-ai-influencer-girls",
+    quality: "1080p FHD",
+    watermark: "No Watermark"
+  },
+  {
+    id: "prev-10",
+    title: "1200+ Sheru Bhai & Gangster Dialogue Viral Reels",
+    category: "Viral Dialogue",
+    thumbnail: "https://images.unsplash.com/photo-1563089145-599997674d42?w=800&q=80",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4",
+    price: 99,
+    bundleId: "rb-sheru-bhai",
+    quality: "1080p FHD",
+    watermark: "No Watermark"
+  }
 ];
