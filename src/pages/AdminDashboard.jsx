@@ -142,6 +142,40 @@ export default function AdminDashboard() {
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
 
+  // Multi-Brand Workspace Portal Selector: null (shows brand choice screen) | 'dizozet' | 'dizopulse'
+  const [selectedPortal, setSelectedPortal] = useState(() => {
+    try {
+      return sessionStorage.getItem('dizo_selected_portal') || null;
+    } catch {
+      return null;
+    }
+  });
+
+  const selectPortal = (portalKey) => {
+    setSelectedPortal(portalKey);
+    try {
+      if (portalKey) {
+        sessionStorage.setItem('dizo_selected_portal', portalKey);
+      } else {
+        sessionStorage.removeItem('dizo_selected_portal');
+      }
+    } catch {}
+  };
+
+  const handleAdminLogout = () => {
+    selectPortal(null);
+    logoutAdmin();
+  };
+
+  // Dizo Pulse Notes State (persisted locally)
+  const [dizoPulseNotes, setDizoPulseNotes] = useState(() => {
+    try {
+      return localStorage.getItem('dizo_pulse_scratch_notes') || '';
+    } catch {
+      return '';
+    }
+  });
+
   // Modals
   const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
   const [productModalType, setProductModalType] = useState('reels-bundle');
@@ -788,7 +822,8 @@ export default function AdminDashboard() {
       setLoginError(res.message);
     } else {
       setLoginPasswordInput('');
-      showNotification('Unlocked Master Admin Panel!');
+      selectPortal(null); // Explicitly prompt to choose brand workspace right after entering password
+      showNotification('Master Admin Unlocked! Please choose brand workspace.');
     }
   };
 
@@ -1326,7 +1361,517 @@ export default function AdminDashboard() {
   }
 
   // ====================================================
-  // 2. RENDER: STANDALONE PRO ADMIN DASHBOARD
+  // 2. RENDER: WORKSPACE PORTAL SELECTOR (DIZOZET vs DIZO PULSE)
+  // Appears immediately after entering the master password
+  // ====================================================
+  if (!selectedPortal) {
+    return (
+      <div className={`min-h-screen flex flex-col justify-between p-4 sm:p-8 ${isDark ? 'bg-[#080d1a] text-slate-100' : 'bg-slate-100 text-slate-900'}`}>
+        
+        {/* Top bar */}
+        <div className="max-w-5xl w-full mx-auto flex items-center justify-between py-2">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-xs font-black tracking-wider uppercase text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
+              Master Admin Gateway • Pro v4.0
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              className={`p-2 rounded-xl border transition-all ${
+                isDark ? 'border-slate-800 bg-slate-900 text-amber-400 hover:bg-slate-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+              title="Toggle Theme"
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={handleAdminLogout}
+              className="px-3 py-2 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              title="Lock Session"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Lock</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Center Card Selection Area */}
+        <div className="max-w-4xl w-full mx-auto my-auto py-8 space-y-8">
+          <div className="text-center space-y-3">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gradient-to-r from-teal-500/10 via-cyan-500/10 to-amber-500/10 border border-teal-500/20 text-teal-400 text-xs font-black uppercase tracking-wider">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <span>Authentication Verified</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
+              Select Workspace Portal
+            </h1>
+            <p className={`text-sm max-w-lg mx-auto ${textMuted}`}>
+              Kis brand ka administration panel open karna chahte hain? Click to enter your portal:
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            {/* PORTAL 1: DIZOZET */}
+            <div 
+              onClick={() => selectPortal('dizozet')}
+              className={`group relative rounded-3xl border p-7 sm:p-8 transition-all duration-300 hover:scale-[1.02] cursor-pointer flex flex-col justify-between ${
+                isDark 
+                  ? 'bg-gradient-to-b from-slate-900/90 to-slate-950 border-amber-500/30 hover:border-amber-400 hover:shadow-2xl hover:shadow-amber-500/10' 
+                  : 'bg-white border-amber-300 hover:border-amber-500 hover:shadow-xl shadow-slate-200'
+              }`}
+            >
+              <div className="space-y-5">
+                <div className="flex items-center justify-between">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-slate-950 flex items-center justify-center font-black shadow-lg shadow-orange-500/20 group-hover:scale-110 transition-transform">
+                    <Sparkles className="w-7 h-7 fill-slate-950" />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    Live Storefront
+                  </span>
+                </div>
+
+                <div>
+                  <h3 className="text-2xl font-black tracking-tight flex items-center gap-2">
+                    Dizozet
+                    <span className="text-xs px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold">
+                      Active
+                    </span>
+                  </h3>
+                  <p className={`text-xs mt-1.5 ${textMuted}`}>
+                    India's #1 Reels Bundles & Digital Products Storefront.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5 pt-2 border-t border-slate-800/60">
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>165+ Reels Bundles & Mega Passes</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Live Orders Dispatch & WhatsApp Delivery</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Multi-Agency Sales & Profit Ledger</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Live Total Sales: ₹{totalSalesRevenue.toLocaleString('en-IN')} ({orders.length} orders)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-6">
+                <button
+                  type="button"
+                  className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-orange-500/20 group-hover:gap-3 transition-all cursor-pointer"
+                >
+                  <span>Enter Dizozet Admin</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* PORTAL 2: DIZO PULSE */}
+            <div 
+              onClick={() => selectPortal('dizopulse')}
+              className={`group relative rounded-3xl border p-7 sm:p-8 transition-all duration-300 hover:scale-[1.02] cursor-pointer flex flex-col justify-between ${
+                isDark 
+                  ? 'bg-gradient-to-b from-slate-900/90 to-slate-950 border-cyan-500/30 hover:border-cyan-400 hover:shadow-2xl hover:shadow-cyan-500/10' 
+                  : 'bg-white border-cyan-300 hover:border-cyan-500 hover:shadow-xl shadow-slate-200'
+              }`}
+            >
+              <div className="space-y-5">
+                <div className="flex items-center justify-between">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white flex items-center justify-center font-black shadow-lg shadow-cyan-500/20 group-hover:scale-110 transition-transform">
+                    <Layers className="w-7 h-7 text-white" />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center gap-1.5">
+                    <Clock className="w-3 h-3 text-cyan-400" />
+                    In Development
+                  </span>
+                </div>
+
+                <div>
+                  <h3 className="text-2xl font-black tracking-tight flex items-center gap-2">
+                    Dizo Pulse
+                    <span className="text-xs px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 font-bold">
+                      Standby
+                    </span>
+                  </h3>
+                  <p className={`text-xs mt-1.5 ${textMuted}`}>
+                    Creative Media, Agency Services & Premium Brand Hub.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5 pt-2 border-t border-slate-800/60">
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                    <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span>Website Development in Progress</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                    <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span>Clean Standby Admin Shell Staged</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                    <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span>Unified Multi-Store Analytics Ready</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
+                    <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span>Instant Linking Upon Website Launch</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-6">
+                <button
+                  type="button"
+                  className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20 group-hover:gap-3 transition-all cursor-pointer"
+                >
+                  <span>Open Dizo Pulse Workspace</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <div className="text-center pt-2">
+            <p className={`text-xs ${textMuted}`}>
+              💡 Tip: Aap admin panel ke andar se bhi dono brands ke beech ek click me switch kar sakte hain.
+            </p>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="max-w-5xl w-full mx-auto text-center py-4 border-t border-slate-800/40 text-[11px] text-slate-500">
+          <span>Dizozet Multi-Brand OS • Isolated Admin Hub</span>
+        </div>
+
+      </div>
+    );
+  }
+
+  // ====================================================
+  // 3. RENDER: DIZO PULSE STANDALONE WORKSPACE (STANDBY)
+  // ====================================================
+  if (selectedPortal === 'dizopulse') {
+    return (
+      <div className={`min-h-screen flex flex-col ${bgMain} ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
+        
+        {/* TOP NAVIGATION BAR */}
+        <header className={`sticky top-0 z-40 px-4 sm:px-8 py-3.5 border-b backdrop-blur-md flex items-center justify-between gap-4 ${bgHeader} border-slate-800/60`}>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white flex items-center justify-center font-black shadow-md shadow-cyan-500/20">
+              <Layers className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="font-black text-base tracking-tight leading-none text-white">
+                  Dizo Pulse
+                </h1>
+                <span className="text-[10px] font-black uppercase text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">
+                  Standby Hub
+                </span>
+              </div>
+              <span className="text-[10px] font-semibold text-slate-400">
+                Admin OS • Brand Hub 02
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Direct Switch to Dizozet */}
+            <button
+              onClick={() => selectPortal('dizozet')}
+              className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs transition-all flex items-center gap-1.5 shadow-md shadow-orange-500/20 cursor-pointer active:scale-95"
+              title="Switch to live Dizozet Store Admin"
+            >
+              <Sparkles className="w-3.5 h-3.5 fill-slate-950" />
+              <span className="hidden sm:inline">Switch to</span>
+              <span>Dizozet Admin</span>
+            </button>
+
+            {/* Back to Portal Selector */}
+            <button
+              onClick={() => selectPortal(null)}
+              className={`p-1.5 sm:px-3 sm:py-2 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                isDark ? 'border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800' : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+              title="Change Brand Workspace"
+            >
+              <ArrowRight className="w-3.5 h-3.5 rotate-180" />
+              <span className="hidden md:inline">Change Brand</span>
+            </button>
+
+            {/* Theme Toggle */}
+            <button
+              onClick={toggleTheme}
+              className={`p-1.5 sm:p-2 rounded-xl border transition-all cursor-pointer ${
+                isDark ? 'border-slate-800 bg-slate-900 text-amber-400 hover:bg-slate-800' : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+              title="Switch Theme"
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            {/* Lock / Logout */}
+            <button
+              onClick={handleAdminLogout}
+              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+              title="Lock Admin Session"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Lock</span>
+            </button>
+          </div>
+        </header>
+
+        {/* WORKSPACE BODY */}
+        <main className="max-w-6xl w-full mx-auto p-4 sm:p-8 space-y-6 flex-1">
+          
+          {/* Hero Banner Announcement */}
+          <div className="relative overflow-hidden rounded-3xl border border-cyan-500/30 bg-gradient-to-br from-slate-900 via-[#071328] to-slate-950 p-6 sm:p-8 shadow-2xl">
+            <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+            
+            <div className="relative z-10 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                  Website In Development
+                </span>
+                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700/60">
+                  Brand 02: Dizo Pulse
+                </span>
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                Dizo Pulse Workspace Standby Hub
+              </h2>
+
+              <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+                Dizo Pulse ki website abhi development me hai. Website ready ho jaane ke baad Dizo Pulse ke live orders, products catalog, payment webhooks aur digital asset delivery isi admin workspace me connect kar diye jayenge. Tab aap Dizozet aur Dizo Pulse dono ko ek hi login se control kar sakenge.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  onClick={() => selectPortal('dizozet')}
+                  className="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-orange-500/20 transition-all cursor-pointer active:scale-95"
+                >
+                  <Sparkles className="w-4 h-4 fill-slate-950" />
+                  <span>Open Active Dizozet Admin Panel</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => selectPortal(null)}
+                  className="px-4 py-3 rounded-2xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 text-slate-200 font-bold text-xs transition-all flex items-center gap-2 cursor-pointer"
+                >
+                  <Layers className="w-4 h-4 text-cyan-400" />
+                  <span>Brand Selector Screen</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* STANDBY METRICS GRID (EMPTY STATE) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <div className={`p-5 rounded-2xl border ${bgCard} space-y-2`}>
+              <div className="flex items-center justify-between text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-wider">Gross Sales</span>
+                <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400">
+                  <DollarSign className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-black text-white">₹0.00</div>
+              <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                <Clock className="w-3 h-3 text-cyan-400" /> Standby • Awaiting launch
+              </p>
+            </div>
+
+            <div className={`p-5 rounded-2xl border ${bgCard} space-y-2`}>
+              <div className="flex items-center justify-between text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-wider">Total Orders</span>
+                <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400">
+                  <ShoppingCart className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-black text-white">0</div>
+              <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                <Clock className="w-3 h-3 text-blue-400" /> Orders count zero
+              </p>
+            </div>
+
+            <div className={`p-5 rounded-2xl border ${bgCard} space-y-2`}>
+              <div className="flex items-center justify-between text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-wider">Active Products</span>
+                <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400">
+                  <Film className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-black text-white">0 Bundles</div>
+              <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                <Clock className="w-3 h-3 text-purple-400" /> Catalog ready for upload
+              </p>
+            </div>
+
+            <div className={`p-5 rounded-2xl border ${bgCard} space-y-2`}>
+              <div className="flex items-center justify-between text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-wider">Website Integration</span>
+                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400">
+                  <Activity className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-lg font-black text-amber-400 flex items-center gap-1.5">
+                <span>In Progress</span>
+              </div>
+              <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                <Server className="w-3 h-3 text-amber-400" /> Multi-store ready
+              </p>
+            </div>
+
+          </div>
+
+          {/* TWO COLUMN LOWER CONTENT */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            {/* Left Column (2 Cols): Website Launch & Integration Checklist */}
+            <div className={`lg:col-span-2 p-6 rounded-3xl border ${bgCard} space-y-5`}>
+              <div className="flex items-center justify-between border-b border-slate-800/60 pb-4">
+                <div>
+                  <h3 className="text-base font-black text-white flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-cyan-400" />
+                    Dizo Pulse Launch & Integration Roadmap
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Website taiyar hone ke baad kaise sync hoga:
+                  </p>
+                </div>
+                <span className="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-slate-800 text-cyan-400 border border-slate-700">
+                  3-Step Plan
+                </span>
+              </div>
+
+              <div className="space-y-4">
+                
+                {/* Step 1 */}
+                <div className="p-4 rounded-2xl border border-slate-800/80 bg-slate-900/40 flex items-start gap-3.5">
+                  <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-black shrink-0 border border-cyan-500/30 text-xs">
+                    01
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-xs font-black text-white">Dizo Pulse Website Development</h4>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                        In Progress
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                      Dizo Pulse ki new website build hone par uska domain aur UI live ho jayega.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Step 2 */}
+                <div className="p-4 rounded-2xl border border-slate-800/80 bg-slate-900/40 flex items-start gap-3.5">
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-black shrink-0 border border-blue-500/30 text-xs">
+                    02
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-xs font-black text-white">Payment & Automated Delivery Gateway</h4>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+                        Pending Website
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                      Cashfree / Razorpay / UPI webhooks connect honge jisse orders automatically is panel me aane lagen.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Step 3 */}
+                <div className="p-4 rounded-2xl border border-slate-800/80 bg-slate-900/40 flex items-start gap-3.5">
+                  <div className="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center font-black shrink-0 border border-purple-500/30 text-xs">
+                    03
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-xs font-black text-white">Unified Multi-Brand Dashboard Sync</h4>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        Architecture Ready
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                      Dono websites ka total revenue, profit margin, product catalog aur orders isi single admin panel me ek saath chalenge.
+                    </p>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+            {/* Right Column (1 Col): Launch Notes / Scratchpad */}
+            <div className={`p-6 rounded-3xl border ${bgCard} space-y-4 flex flex-col justify-between`}>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-800/60 pb-3">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                    <Edit3 className="w-3.5 h-3.5 text-cyan-400" />
+                    Dizo Pulse Launch Notes
+                  </h3>
+                  <span className="text-[10px] text-slate-500 font-bold">Auto-Saved</span>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Dizo Pulse website se related ideas ya requirements yanha likh kar rakh sakte hain:
+                </p>
+                <textarea
+                  value={dizoPulseNotes}
+                  onChange={(e) => {
+                    setDizoPulseNotes(e.target.value);
+                    try {
+                      localStorage.setItem('dizo_pulse_scratch_notes', e.target.value);
+                    } catch {}
+                  }}
+                  rows={7}
+                  placeholder="e.g. Dizo Pulse launch date, products to include, pricing plan, website requirements..."
+                  className={`w-full p-3 rounded-2xl border text-xs font-mono resize-none focus:outline-none focus:border-cyan-500 ${inputBg}`}
+                />
+              </div>
+
+              <div className="pt-2">
+                <button
+                  onClick={() => selectPortal('dizozet')}
+                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md shadow-orange-500/20 transition-all cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 fill-slate-950" />
+                  <span>Go to Dizozet Admin</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </main>
+
+        {/* FOOTER */}
+        <footer className={`px-4 sm:px-8 py-4 border-t text-center text-xs text-slate-500 ${bgCard} border-slate-800/60`}>
+          <span>Dizo Pulse Standby OS • Isolated Multi-Store Hub</span>
+        </footer>
+
+      </div>
+    );
+  }
+
+  // ====================================================
+  // 4. RENDER: STANDALONE PRO ADMIN DASHBOARD (DIZOZET)
   // ====================================================
   const navTabs = [
     { id: 'overview', label: 'Analytics & KPIs', icon: LayoutDashboard },
@@ -1399,6 +1944,26 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        {/* Multi-Brand Switcher in Sidebar */}
+        <div className="px-4 py-3 border-b border-slate-800/40">
+          <div className="p-2.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2 shadow-inner">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <div className="truncate">
+                <p className="text-xs font-black text-white truncate">Dizozet Store</p>
+                <p className="text-[9px] text-amber-400 font-bold uppercase tracking-wider">Active Workspace</p>
+              </div>
+            </div>
+            <button
+              onClick={() => selectPortal('dizopulse')}
+              className="text-[10px] font-extrabold px-2.5 py-1 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 transition-all shrink-0 flex items-center gap-1 cursor-pointer"
+              title="Switch to Dizo Pulse Workspace"
+            >
+              <span>⇄ Dizo Pulse</span>
+            </button>
+          </div>
+        </div>
+
         {/* Navigation Items */}
         <div className="flex-1 overflow-y-auto p-4 space-y-1.5 no-scrollbar">
           <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 px-3 py-1">
@@ -1462,7 +2027,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={logoutAdmin}
+              onClick={handleAdminLogout}
               className="p-2 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-all"
               title="Lock Admin Session"
             >
@@ -1609,9 +2174,52 @@ export default function AdminDashboard() {
                       <Download className="w-3.5 h-3.5" />
                       <span>Full Store JSON Backup</span>
                     </button>
+
+                    <div className="border-t border-slate-700/60 my-1 pt-1">
+                      <button
+                        onClick={() => { selectPortal('dizopulse'); setMobileHeaderMenuOpen(false); }}
+                        className="w-full px-3 py-2 rounded-xl text-left hover:bg-slate-800/80 flex items-center gap-2 text-cyan-400 font-bold"
+                      >
+                        <Layers className="w-3.5 h-3.5" />
+                        <span>Switch to Dizo Pulse</span>
+                      </button>
+                      <button
+                        onClick={() => { selectPortal(null); setMobileHeaderMenuOpen(false); }}
+                        className="w-full px-3 py-2 rounded-xl text-left hover:bg-slate-800/80 flex items-center gap-2 text-slate-400 font-bold"
+                      >
+                        <ArrowRight className="w-3.5 h-3.5 rotate-180" />
+                        <span>Change Brand Workspace</span>
+                      </button>
+                    </div>
                   </div>
                 </>
               )}
+            </div>
+
+            {/* Multi-Brand Switcher (Header Pill) */}
+            <div className={`hidden sm:flex items-center gap-1 p-1 rounded-xl border ${
+              isDark ? 'border-slate-800 bg-slate-900/90' : 'border-slate-200 bg-slate-100'
+            }`}>
+              <div className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-400 text-xs font-black flex items-center gap-1 border border-amber-500/30">
+                <Sparkles className="w-3 h-3 fill-amber-400" />
+                <span>Dizozet</span>
+              </div>
+              <button
+                onClick={() => selectPortal('dizopulse')}
+                className="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                title="Switch to Dizo Pulse Workspace"
+              >
+                <Layers className="w-3 h-3 text-cyan-400" />
+                <span>Dizo Pulse</span>
+                <span className="text-[9px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.2 rounded-full font-extrabold">New</span>
+              </button>
+              <button
+                onClick={() => selectPortal(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all cursor-pointer"
+                title="Back to Brand Selector Screen"
+              >
+                <ArrowRight className="w-3 h-3 rotate-180" />
+              </button>
             </div>
 
             {/* Brightness / Dark toggle */}
@@ -1638,7 +2246,7 @@ export default function AdminDashboard() {
 
             {/* Lock / Logout */}
             <button
-              onClick={logoutAdmin}
+              onClick={handleAdminLogout}
               className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold transition-all flex items-center gap-1 shrink-0"
               title="Lock Admin Session"
             >
