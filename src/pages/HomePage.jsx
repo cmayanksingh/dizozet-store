@@ -168,220 +168,103 @@ export default function HomePage() {
             <div className="pointer-events-none absolute -left-16 -bottom-24 w-96 h-72 rounded-full bg-amber-500/12 blur-3xl z-0" />
             <div className="pointer-events-none absolute left-1/3 -top-20 w-80 h-60 rounded-full bg-teal-500/10 blur-3xl z-0" />
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-8 items-center">
+            <div className="relative z-10 max-w-4xl lg:max-w-5xl space-y-4 sm:space-y-6">
               
-              {/* Left Column: Headlines, Niches & CTAs */}
-              <div className="lg:col-span-7 space-y-4 sm:space-y-6">
-                
-                {/* Top Pill Badge */}
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-amber-500/40 text-amber-300 text-[11px] sm:text-xs font-black tracking-wide uppercase shadow-lg shadow-amber-500/10">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                  <span>INDIA'S #1 CREATOR VAULT • 222,000+ 4K REELS</span>
-                </div>
-
-                {/* H1 Title */}
-                <div>
-                  <h1 className="text-[29px] sm:text-[46px] lg:text-[56px] font-black text-white tracking-[-0.035em] leading-[1.08]">
-                    Scale Your Pages Fast with <br className="hidden sm:inline" />
-                    <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 bg-clip-text text-transparent">
-                      Viral 4K Reels Bundles.
-                    </span>
-                  </h1>
-                  <div className="text-[19px] sm:text-[28px] lg:text-[34px] font-black tracking-[-0.02em] leading-[1.1] mt-2 text-slate-200 flex items-center">
-                    <span>Ready to Post. Zero Watermark.</span>
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 ml-2.5 inline-block animate-ping" />
-                  </div>
-                </div>
-
-                {/* Interactive Niche Quick-Pills */}
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1">
-                  <span className="text-[11px] font-black text-amber-400/90 uppercase tracking-wider mr-1">Trending:</span>
-                  {[
-                    { label: '🔥 GTA 6 (2000+)', link: '/product/reels-bundle/rb-2000-gta-6-viral-reels' },
-                    { label: '🤖 AI Influencers', link: '/shop' },
-                    { label: '🍼 3D Kids & Cartoon', link: '/shop' },
-                    { label: '💰 Luxury Lifestyle', link: '/shop' },
-                    { label: '🕉️ Sanatan & Devotional', link: '/shop' },
-                  ].map((niche, idx) => (
-                    <Link
-                      key={idx}
-                      to={niche.link}
-                      className="px-2.5 py-1 rounded-xl bg-slate-800/80 hover:bg-amber-500/20 border border-slate-700/80 hover:border-amber-400/50 text-slate-200 hover:text-amber-300 text-[11px] font-bold transition-all shadow-xs"
-                    >
-                      {niche.label}
-                    </Link>
-                  ))}
-                </div>
-
-                {/* Action Buttons */}
-                <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3.5 pt-2">
-                  <Link 
-                    to="/shop"
-                    className="px-4 sm:px-7 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-orange-600 text-slate-950 font-black text-[13px] sm:text-[15px] flex items-center justify-center gap-2 shadow-[0_12px_28px_rgba(245,158,11,0.3)] hover:scale-[1.02] active:scale-95 transition-all"
-                  >
-                    <span>Explore 165+ Bundles</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-
-                  <a 
-                    href="#rbui-preview"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document.getElementById('rbui-preview')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-slate-900/90 text-white border border-slate-700/80 hover:border-amber-400/50 font-extrabold text-[13px] sm:text-[14px] flex items-center justify-center gap-2 shadow-md hover:bg-slate-800/90 active:scale-95 transition-all"
-                  >
-                    <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-400 flex items-center justify-center text-slate-950 shrink-0">
-                      <Play className="w-2.5 h-2.5 fill-slate-950 ml-0.5" />
-                    </div>
-                    <span>Watch Live Demos</span>
-                  </a>
-
-                  <a
-                    href="#dizozet-plans"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document.getElementById('dizozet-plans')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="col-span-2 sm:col-span-1 px-4 py-3 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>All-in-One Pass</span>
-                  </a>
-                </div>
-
-                {/* 4 Feature Metrics (Desktop) */}
-                <div className="hidden lg:grid grid-cols-4 gap-3 pt-3 max-w-2xl">
-                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center">
-                    <div className="text-[18px] font-black text-amber-400">165+</div>
-                    <div className="text-[10px] font-bold text-slate-300 mt-0.5">Viral Niches</div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center">
-                    <div className="text-[18px] font-black text-emerald-400">222K+</div>
-                    <div className="text-[10px] font-bold text-slate-300 mt-0.5">4K Ready Reels</div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center">
-                    <div className="text-[18px] font-black text-cyan-400">Instant</div>
-                    <div className="text-[10px] font-bold text-slate-300 mt-0.5">Drive Access</div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center">
-                    <div className="text-[18px] font-black text-rose-400">100%</div>
-                    <div className="text-[10px] font-bold text-slate-300 mt-0.5">Watermark Free</div>
-                  </div>
-                </div>
-
+              {/* Top Pill Badge */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-amber-500/40 text-amber-300 text-[11px] sm:text-xs font-black tracking-wide uppercase shadow-lg shadow-amber-500/10">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                <span>INDIA'S #1 CREATOR VAULT • 222,000+ 4K REELS</span>
               </div>
 
-              {/* Right Column: Dizozet 3D Showcase Deck */}
-              <div className="lg:col-span-5 flex flex-col items-center justify-center relative mt-2 sm:mt-0">
-                <div className="relative w-full max-w-[340px] sm:max-w-[390px] flex items-center justify-center">
-                  
-                  {/* Floating Glass Pill 1: Top Right Drive Delivery */}
-                  <div className="absolute -top-3 -right-2 sm:-right-4 z-30 p-2.5 px-3 rounded-2xl bg-slate-900/95 border border-emerald-500/40 backdrop-blur-md shadow-xl flex items-center gap-2 text-white animate-bounce" style={{ animationDuration: '4s' }}>
-                    <div className="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                      <Zap className="w-4 h-4 fill-emerald-400" />
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-black uppercase text-emerald-400 leading-tight">Instant Delivery</div>
-                      <div className="text-[9px] text-slate-300 font-medium">Google Drive Folders</div>
-                    </div>
-                  </div>
+              {/* H1 Title */}
+              <div>
+                <h1 className="text-[29px] sm:text-[46px] lg:text-[56px] font-black text-white tracking-[-0.035em] leading-[1.08]">
+                  Scale Your Pages Fast with <br className="hidden sm:inline" />
+                  <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 bg-clip-text text-transparent">
+                    Viral 4K Reels Bundles.
+                  </span>
+                </h1>
+                <div className="text-[19px] sm:text-[28px] lg:text-[34px] font-black tracking-[-0.02em] leading-[1.1] mt-2 text-slate-200 flex items-center">
+                  <span>Ready to Post. Zero Watermark.</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 ml-2.5 inline-block animate-ping" />
+                </div>
+              </div>
 
-                  {/* Floating Glass Pill 2: Bottom Left Creator Rating */}
-                  <div className="absolute -bottom-3 -left-2 sm:-left-4 z-30 p-2.5 px-3 rounded-2xl bg-slate-900/95 border border-amber-500/40 backdrop-blur-md shadow-xl flex items-center gap-2 text-white">
-                    <div className="w-7 h-7 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                      <Star className="w-4 h-4 fill-amber-400" />
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-black uppercase text-amber-400 leading-tight">4.9 / 5 Rating</div>
-                      <div className="text-[9px] text-slate-300 font-medium">3,400+ Indian Creators</div>
-                    </div>
-                  </div>
-
-                  {/* Central Showcase Smartphone Frame */}
-                  <div 
-                    onClick={() => setSelectedPreview(previewSamples[0] || {
-                      id: 'gta-6',
-                      title: '2000+ GTA 6 Vice City 4K Viral Reels Bundle',
-                      price: 99,
-                      thumbnail: '/images/2000-gta-6-viral-reels-bundle.png',
-                      category: 'Gaming & AI',
-                      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
-                    })}
-                    className="relative z-20 w-[210px] sm:w-[245px] aspect-[9/16] rounded-[32px] overflow-hidden shadow-[0_25px_60px_rgba(0,0,0,0.8)] border-[5px] border-slate-700 hover:border-amber-400 transition-all duration-500 cursor-pointer group bg-slate-950"
+              {/* Interactive Niche Quick-Pills */}
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-1 max-w-4xl">
+                <span className="text-[11px] font-black text-amber-400/90 uppercase tracking-wider mr-1">Trending:</span>
+                {[
+                  { label: '🔥 GTA 6 (2000+)', link: '/product/reels-bundle/rb-2000-gta-6-viral-reels' },
+                  { label: '🤖 AI Influencers', link: '/shop' },
+                  { label: '🍼 3D Kids & Cartoon', link: '/shop' },
+                  { label: '💰 Luxury Lifestyle', link: '/shop' },
+                  { label: '🕉️ Sanatan & Devotional', link: '/shop' },
+                ].map((niche, idx) => (
+                  <Link
+                    key={idx}
+                    to={niche.link}
+                    className="px-2.5 py-1 rounded-xl bg-slate-800/80 hover:bg-amber-500/20 border border-slate-700/80 hover:border-amber-400/50 text-slate-200 hover:text-amber-300 text-[11px] font-bold transition-all shadow-xs"
                   >
-                    <img 
-                      src={previewSamples[0]?.thumbnail || '/images/2000-gta-6-viral-reels-bundle.png'}
-                      alt="Featured Viral Reel Preview"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                      onError={(e) => {
-                        e.target.src = '/images/1500-mad-scientist-reels-bundle-4-2-1024x768.jpg';
-                      }}
-                    />
+                    {niche.label}
+                  </Link>
+                ))}
+              </div>
 
-                    {/* Smartphone Bezel Glass Overlays */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-transparent flex flex-col justify-between p-3.5 text-white">
-                      
-                      {/* Top Bar with Dynamic Tag */}
-                      <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow-md">
-                          🔥 Top Viral Pick
-                        </span>
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm text-slate-200 border border-white/10">
-                          1080p FHD
-                        </span>
-                      </div>
+              {/* Action Buttons */}
+              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3.5 pt-2">
+                <Link 
+                  to="/shop"
+                  className="px-4 sm:px-7 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-orange-600 text-slate-950 font-black text-[13px] sm:text-[15px] flex items-center justify-center gap-2 shadow-[0_12px_28px_rgba(245,158,11,0.3)] hover:scale-[1.02] active:scale-95 transition-all"
+                >
+                  <span>Explore 165+ Bundles</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
 
-                      {/* Center Play Button */}
-                      <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 text-slate-950 shadow-2xl flex items-center justify-center mx-auto group-hover:scale-115 transition-transform">
-                        <Play className="w-5 h-5 fill-slate-950 ml-0.5" />
-                      </div>
-
-                      {/* Bottom Info Card */}
-                      <div className="p-2.5 rounded-xl bg-slate-900/90 border border-white/10 backdrop-blur-md space-y-1">
-                        <span className="text-[8px] font-extrabold uppercase text-amber-300 tracking-wider block">
-                          Click To Watch Demo
-                        </span>
-                        <p className="text-[11px] font-black text-white line-clamp-1 leading-tight">
-                          {previewSamples[0]?.title || '2000+ GTA 6 Viral Reels Bundle'}
-                        </p>
-                        <div className="flex items-center justify-between text-[9px] text-slate-300 font-bold pt-0.5">
-                          <span className="text-emerald-400">Zero Watermark</span>
-                          <span className="text-amber-300">₹{previewSamples[0]?.price || 99}</span>
-                        </div>
-                      </div>
-
-                    </div>
+                <a 
+                  href="#rbui-preview"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById('rbui-preview')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-slate-900/90 text-white border border-slate-700/80 hover:border-amber-400/50 font-extrabold text-[13px] sm:text-[14px] flex items-center justify-center gap-2 shadow-md hover:bg-slate-800/90 active:scale-95 transition-all"
+                >
+                  <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-400 flex items-center justify-center text-slate-950 shrink-0">
+                    <Play className="w-2.5 h-2.5 fill-slate-950 ml-0.5" />
                   </div>
+                  <span>Watch Live Demos</span>
+                </a>
 
+                <a
+                  href="#dizozet-plans"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById('dizozet-plans')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="col-span-2 sm:col-span-1 px-4 py-3 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>All-in-One Pass</span>
+                </a>
+              </div>
+
+              {/* 4 Feature Metrics (Mobile & Desktop) */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 pt-3 max-w-3xl sm:max-w-4xl">
+                <div className="p-3 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center shadow-xs">
+                  <div className="text-[18px] sm:text-[22px] font-black text-amber-400">165+</div>
+                  <div className="text-[10px] sm:text-[11px] font-bold text-slate-300 mt-0.5">Viral Niches</div>
                 </div>
-
-                {/* Sub-strip badges */}
-                <div className="relative z-10 flex items-center justify-center gap-2 sm:gap-3 mt-3 sm:mt-4">
-                  <span className="px-3 py-1 rounded-full text-[10px] font-extrabold bg-slate-800 text-slate-200 border border-slate-700 shadow-xs">
-                    9:16 Vertical Ratio
-                  </span>
-                  <span className="px-3 py-1 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-xs">
-                    Commercial Rights (MRR)
-                  </span>
+                <div className="p-3 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center shadow-xs">
+                  <div className="text-[18px] sm:text-[22px] font-black text-emerald-400">222K+</div>
+                  <div className="text-[10px] sm:text-[11px] font-bold text-slate-300 mt-0.5">4K Ready Reels</div>
                 </div>
-
-                {/* 3 Metric Cards (Mobile only) */}
-                <div className="grid lg:hidden grid-cols-3 gap-2 pt-2.5 sm:pt-3 w-full max-w-md relative z-10">
-                  <div className="p-2 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white text-center shadow-xs">
-                    <div className="text-[14px] sm:text-[16px] font-black">135</div>
-                    <div className="text-[8.5px] font-bold text-white/90">Published Bundles</div>
-                  </div>
-                  <div className="p-2 rounded-xl bg-slate-900 text-white text-center shadow-xs">
-                    <div className="text-[14px] sm:text-[16px] font-black text-[#a1e3d8]">192K+</div>
-                    <div className="text-[8.5px] font-bold text-slate-300">Ready Reels</div>
-                  </div>
-                  <div className="p-2 rounded-xl bg-[#a1e3d8] text-teal-950 text-center shadow-xs">
-                    <div className="text-[12px] sm:text-[13px] font-black">1080P FHD</div>
-                    <div className="text-[8.5px] font-bold text-teal-900">Max Quality</div>
-                  </div>
+                <div className="p-3 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center shadow-xs">
+                  <div className="text-[18px] sm:text-[22px] font-black text-cyan-400">Instant</div>
+                  <div className="text-[10px] sm:text-[11px] font-bold text-slate-300 mt-0.5">Drive Access</div>
                 </div>
-
+                <div className="p-3 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800/90 text-center shadow-xs">
+                  <div className="text-[18px] sm:text-[22px] font-black text-rose-400">100%</div>
+                  <div className="text-[10px] sm:text-[11px] font-bold text-slate-300 mt-0.5">Watermark Free</div>
+                </div>
               </div>
 
             </div>
