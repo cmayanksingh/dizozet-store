@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /dizozet-totalearning-password
 Disallow: /api/
 Disallow: /order-confirmation/
 Disallow: /checkout

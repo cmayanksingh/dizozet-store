@@ -45,14 +45,15 @@ function PolicyPage({ title, content }) {
 
 function AppContent() {
   const { pathname } = useLocation();
-  const isAdminRoute = pathname.startsWith('/admin');
+  const isAdminRoute = pathname === '/dizozet-totalearning-password' || pathname.startsWith('/dizozet-totalearning-password');
 
   // If in Admin Portal, render clean dedicated full-screen page WITHOUT storefront header/footer/widgets
   if (isAdminRoute) {
     return (
       <main className="min-h-screen">
         <Routes>
-          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/dizozet-totalearning-password/*" element={<AdminDashboard />} />
+          <Route path="/dizozet-totalearning-password" element={<AdminDashboard />} />
         </Routes>
       </main>
     );
@@ -66,6 +67,9 @@ function AppContent() {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<HomePage />} />
+          {/* Deactivate old /admin route - redirect anyone trying /admin to homepage */}
+          <Route path="/admin" element={<Navigate to="/" replace />} />
+          <Route path="/admin/*" element={<Navigate to="/" replace />} />
           <Route path="/shop" element={<ReelsBundlesPage />} />
           <Route path="/reels" element={<Navigate to="/shop" replace />} />
           <Route path="/reels-feed" element={<Navigate to="/shop" replace />} />
