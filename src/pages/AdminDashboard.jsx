@@ -359,7 +359,10 @@ export default function AdminDashboard() {
   // Review Form
   const [reviewForm, setReviewForm] = useState({
     name: '',
+    handle: '@creator',
+    followers: '100K Followers',
     role: 'Content Creator, Delhi',
+    metric: '+50K Followers in 30 Days',
     rating: 5,
     title: 'Super fast delivery and top quality!',
     comment: 'Instant Google Drive link received and video quality is 1080p full HD!',
@@ -781,11 +784,14 @@ export default function AdminDashboard() {
     setIsAddReviewModalOpen(false);
     setReviewForm({
       name: '',
+      handle: '@creator',
+      followers: '100K Followers',
       role: 'Content Creator, Delhi',
+      metric: '+50K Followers in 30 Days',
       rating: 5,
       title: 'Top quality and instant delivery!',
       comment: '',
-      purchasedItem: 'AI & Entertainment Subscription',
+      purchasedItem: '222K+ Viral Reels Bundle Mega Pack',
       verified: true
     });
   };
@@ -2458,7 +2464,14 @@ export default function AdminDashboard() {
                               {rev.name}
                               {rev.verified && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
                             </h4>
-                            <p className={`text-[11px] ${textMuted}`}>{rev.role}</p>
+                            <p className={`text-[11px] ${textMuted}`}>
+                              {rev.handle ? `${rev.handle} • ` : ''}{rev.followers || rev.role || 'Content Creator'}
+                            </p>
+                            {rev.metric && (
+                              <span className="inline-block mt-1 text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                                {rev.metric}
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -4513,7 +4526,7 @@ export default function AdminDashboard() {
 
             <form onSubmit={editingReview ? handleSaveEditReview : handleSaveAddReview} className="space-y-3">
               <div>
-                <label className="block font-extrabold uppercase mb-1">Customer Name</label>
+                <label className="block font-extrabold uppercase mb-1">Customer / Creator Name</label>
                 <input
                   type="text"
                   required
@@ -4523,9 +4536,41 @@ export default function AdminDashboard() {
                     if (editingReview) setEditingReview(prev => ({ ...prev, name: val }));
                     else setReviewForm(prev => ({ ...prev, name: val }));
                   }}
-                  placeholder="e.g. Rahul Sharma"
+                  placeholder="e.g. Aryan Kapoor"
                   className={`w-full px-4 py-2 rounded-xl border ${inputBg}`}
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-extrabold uppercase mb-1">Social Handle</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. @aryan.creatives"
+                    value={editingReview ? (editingReview.handle || '') : (reviewForm.handle || '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (editingReview) setEditingReview(prev => ({ ...prev, handle: val }));
+                      else setReviewForm(prev => ({ ...prev, handle: val }));
+                    }}
+                    className={`w-full px-3 py-2 rounded-xl border ${inputBg}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-extrabold uppercase mb-1">Followers / Audience</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 145K Followers"
+                    value={editingReview ? (editingReview.followers || '') : (reviewForm.followers || '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (editingReview) setEditingReview(prev => ({ ...prev, followers: val }));
+                      else setReviewForm(prev => ({ ...prev, followers: val }));
+                    }}
+                    className={`w-full px-3 py-2 rounded-xl border ${inputBg}`}
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -4533,16 +4578,34 @@ export default function AdminDashboard() {
                   <label className="block font-extrabold uppercase mb-1">Role / City</label>
                   <input
                     type="text"
-                    value={editingReview ? editingReview.role : reviewForm.role}
+                    value={editingReview ? (editingReview.role || '') : (reviewForm.role || '')}
                     onChange={(e) => {
                       const val = e.target.value;
                       if (editingReview) setEditingReview(prev => ({ ...prev, role: val }));
                       else setReviewForm(prev => ({ ...prev, role: val }));
                     }}
+                    placeholder="e.g. Content Creator, Delhi"
                     className={`w-full px-3 py-2 rounded-xl border ${inputBg}`}
                   />
                 </div>
 
+                <div>
+                  <label className="block font-extrabold uppercase mb-1">Result / Growth Metric</label>
+                  <input
+                    type="text"
+                    value={editingReview ? (editingReview.metric || '') : (reviewForm.metric || '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (editingReview) setEditingReview(prev => ({ ...prev, metric: val }));
+                      else setReviewForm(prev => ({ ...prev, metric: val }));
+                    }}
+                    placeholder="e.g. +95K Followers in 30 Days"
+                    className={`w-full px-3 py-2 rounded-xl border ${inputBg}`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-extrabold uppercase mb-1">Rating</label>
                   <select
@@ -4559,10 +4622,25 @@ export default function AdminDashboard() {
                     <option value={3}>3 Stars ★★★</option>
                   </select>
                 </div>
+
+                <div>
+                  <label className="block font-extrabold uppercase mb-1">Purchased Item</label>
+                  <input
+                    type="text"
+                    value={editingReview ? (editingReview.purchasedItem || '') : (reviewForm.purchasedItem || '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (editingReview) setEditingReview(prev => ({ ...prev, purchasedItem: val }));
+                      else setReviewForm(prev => ({ ...prev, purchasedItem: val }));
+                    }}
+                    placeholder="e.g. 2000+ Viral AI Influencer Reel Bundle"
+                    className={`w-full px-3 py-2 rounded-xl border ${inputBg}`}
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block font-extrabold uppercase mb-1">Review Title</label>
+                <label className="block font-extrabold uppercase mb-1">Review Headline / Title</label>
                 <input
                   type="text"
                   required
@@ -4572,12 +4650,13 @@ export default function AdminDashboard() {
                     if (editingReview) setEditingReview(prev => ({ ...prev, title: val }));
                     else setReviewForm(prev => ({ ...prev, title: val }));
                   }}
+                  placeholder="e.g. Scaled from 5K to 100K in just 45 days!"
                   className={`w-full px-4 py-2 rounded-xl border ${inputBg}`}
                 />
               </div>
 
               <div>
-                <label className="block font-extrabold uppercase mb-1">Review Comment</label>
+                <label className="block font-extrabold uppercase mb-1">Review Comment / Story</label>
                 <textarea
                   rows={3}
                   required
@@ -4586,20 +4665,6 @@ export default function AdminDashboard() {
                     const val = e.target.value;
                     if (editingReview) setEditingReview(prev => ({ ...prev, comment: val }));
                     else setReviewForm(prev => ({ ...prev, comment: val }));
-                  }}
-                  className={`w-full px-4 py-2 rounded-xl border ${inputBg}`}
-                />
-              </div>
-
-              <div>
-                <label className="block font-extrabold uppercase mb-1">Product Purchased</label>
-                <input
-                  type="text"
-                  value={editingReview ? editingReview.purchasedItem : reviewForm.purchasedItem}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (editingReview) setEditingReview(prev => ({ ...prev, purchasedItem: val }));
-                    else setReviewForm(prev => ({ ...prev, purchasedItem: val }));
                   }}
                   className={`w-full px-4 py-2 rounded-xl border ${inputBg}`}
                 />

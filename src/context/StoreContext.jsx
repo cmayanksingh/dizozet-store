@@ -15,7 +15,10 @@ import {
   syncSettingsToFirestore,
   fetchSettingsFromFirestore,
   syncCouponToFirestore,
-  deleteCouponFromFirestore
+  deleteCouponFromFirestore,
+  syncReviewToFirestore,
+  deleteReviewFromFirestore,
+  fetchReviewsFromFirestore
 } from '../services/firebase';
 
 const StoreContext = createContext(null);
@@ -229,7 +232,17 @@ export const StoreProvider = ({ children }) => {
   const [reviews, setReviews] = useState(() => {
     try {
       const saved = localStorage.getItem('digivault_reviews');
-      return saved ? JSON.parse(saved) : initialCustomerReviews;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // If cached reviews contain old names, migrate seamlessly to new authentic reviews
+        const hasOldNames = Array.isArray(parsed) && parsed.some(r => 
+          r.name === 'Aman Verma' || r.name === 'Pooja Kashyap' || r.name === 'Rohan Mehra' || r.name === 'Vikram Rathore'
+        );
+        if (!hasOldNames && Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+      return initialCustomerReviews;
     } catch {
       return initialCustomerReviews;
     }
@@ -400,7 +413,15 @@ export const StoreProvider = ({ children }) => {
         }
       }).catch(err => console.warn('Firestore initial settings fetch notice:', err));
 
-      // 4. Real-time Listener: Live Sync whenever Admin edits or deletes
+      // 4. Fetch Reviews from Cloud Firestore
+      fetchReviewsFromFirestore().then((cloudReviews) => {
+        if (cloudReviews && cloudReviews.length > 0) {
+          console.log('✅ Loaded', cloudReviews.length, 'reviews from Firestore.');
+          setReviews(cloudReviews);
+        }
+      }).catch(err => console.warn('Firestore initial reviews fetch notice:', err));
+
+      // 5. Real-time Listener: Live Sync whenever Admin edits or deletes
       if (db) {
         const unsubscribe = db.collection('products').onSnapshot(snapshot => {
           if (!snapshot.empty) {
@@ -522,28 +543,40 @@ export const StoreProvider = ({ children }) => {
 
   // Reviews Handlers
   const addReview = (reviewData) => {
-    const id = `rev-${Date.now()}`;
+    const id = reviewData.id || `rev-${Date.now()}`;
     const newRev = {
       id,
       name: reviewData.name || 'Happy Customer',
-      role: reviewData.role || 'Verified Buyer',
+      handle: reviewData.handle || '@creator',
+      followers: reviewData.followers || 'Verified Buyer',
+      role: reviewData.role || 'Content Creator',
+      metric: reviewData.metric || '5★ Verified Experience',
       rating: Number(reviewData.rating) || 5,
       title: reviewData.title || 'Excellent Service!',
       comment: reviewData.comment || 'Smooth delivery and high quality.',
-      purchasedItem: reviewData.purchasedItem || 'Reels Bundle & Subscription',
+      purchasedItem: reviewData.purchasedItem || 'Reels Bundle',
       date: reviewData.date || 'Just now',
       verified: reviewData.verified !== undefined ? reviewData.verified : true
     };
     setReviews(prev => [newRev, ...prev]);
+    syncReviewToFirestore(newRev);
     return newRev;
   };
 
   const updateReview = (id, updatedFields) => {
-    setReviews(prev => prev.map(r => r.id === id ? { ...r, ...updatedFields } : r));
+    setReviews(prev => {
+      const next = prev.map(r => r.id === id ? { ...r, ...updatedFields } : r);
+      const updated = next.find(r => r.id === id);
+      if (updated) {
+        syncReviewToFirestore(updated);
+      }
+      return next;
+    });
   };
 
   const deleteReview = (id) => {
     setReviews(prev => prev.filter(r => r.id !== id));
+    deleteReviewFromFirestore(id);
   };
 
   // Admin Auth Handlers

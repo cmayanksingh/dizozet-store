@@ -28,7 +28,7 @@ import {
 } from '../data/storeContent';
 
 export default function HomePage() {
-  const { reelsBundles, storeConfig, addToCart } = useStore();
+  const { reelsBundles, storeConfig, addToCart, reviews } = useStore();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -784,7 +784,7 @@ export default function HomePage() {
 
           {/* Real Creator Testimonials */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-            {customerReviews.slice(0, 3).map((rev) => (
+            {(reviews && reviews.length > 0 ? reviews : customerReviews).slice(0, 3).map((rev) => (
               <div 
                 key={rev.id} 
                 className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4"
@@ -792,10 +792,10 @@ export default function HomePage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-black text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-full">
-                      {rev.metric}
+                      {rev.metric || '+95K Followers in 30 Days'}
                     </span>
                     <div className="flex text-amber-400">
-                      {[...Array(5)].map((_, i) => (
+                      {[...Array(Number(rev.rating) || 5)].map((_, i) => (
                         <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                       ))}
                     </div>
@@ -811,7 +811,9 @@ export default function HomePage() {
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                   <div>
                     <span className="font-extrabold text-slate-900 block">{rev.name}</span>
-                    <span className="text-slate-400 text-[11px]">{rev.handle} • {rev.followers}</span>
+                    <span className="text-slate-400 text-[11px]">
+                      {rev.handle ? `${rev.handle} • ` : ''}{rev.followers || rev.role || 'Verified Creator'}
+                    </span>
                   </div>
                   <span className="text-[10px] text-teal-800 font-extrabold bg-[#a1e3d8]/40 px-2 py-0.5 rounded border border-[#a1e3d8]">
                     Verified Buyer

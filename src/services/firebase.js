@@ -282,3 +282,43 @@ export async function deleteCouponFromFirestore(code) {
     console.warn('Firestore delete coupon error:', e.message);
   }
 }
+
+// ------------------------------------------
+// REVIEWS SYNC
+// ------------------------------------------
+export async function syncReviewToFirestore(review) {
+  const db = getFirestoreDB();
+  if (!db || !review || !review.id) return;
+  try {
+    await db.collection('reviews').doc(String(review.id)).set(review, { merge: true });
+    console.log('✅ Review synced to Firestore:', review.id);
+  } catch (e) {
+    console.warn('Firestore review sync error:', e.message);
+  }
+}
+
+export async function deleteReviewFromFirestore(id) {
+  const db = getFirestoreDB();
+  if (!db || !id) return;
+  try {
+    await db.collection('reviews').doc(String(id)).delete();
+    console.log('✅ Review deleted from Firestore:', id);
+  } catch (e) {
+    console.warn('Firestore delete review error:', e.message);
+  }
+}
+
+export async function fetchReviewsFromFirestore() {
+  const db = getFirestoreDB();
+  if (db) {
+    try {
+      const snap = await db.collection('reviews').get();
+      if (!snap.empty) {
+        return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      }
+    } catch (e) {
+      console.warn('Firestore fetch reviews error:', e.message);
+    }
+  }
+  return null;
+}
