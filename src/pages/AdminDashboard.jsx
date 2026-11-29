@@ -63,7 +63,10 @@ import {
   CheckSquare,
   Square,
   Video,
-  Play
+  Play,
+  Briefcase,
+  Building2,
+  Percent
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { syncSettingsToFirestore, fetchSettingsFromFirestore, fetchProductsFromFirestore } from '../services/firebase';
@@ -131,6 +134,7 @@ export default function AdminDashboard() {
   const [successToast, setSuccessToast] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('All');
   const [orderDateRange, setOrderDateRange] = useState('all');
+  const [orderAgencyFilter, setOrderAgencyFilter] = useState('All');
   const [mobileHeaderMenuOpen, setMobileHeaderMenuOpen] = useState(false);
 
   // Login Gate State
@@ -544,17 +548,20 @@ export default function AdminDashboard() {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   };
 
-  // Manual Order Form
+  // Manual Order Form (Supports Multi-Agency, Product Selling Price & Incurred Costs)
   const [manualOrderForm, setManualOrderForm] = useState(() => ({
     customerName: '',
     customerEmail: '',
     customerPhone: '+91 ',
     customerCity: '',
     orderDate: getLocalDateTimeString(),
+    agency: 'Dizozet Store (Direct)',
     selectedProductId: '',
     itemTitle: '',
     itemType: 'reels-bundle',
     itemPrice: 99,
+    itemCost: 0,
+    notes: '',
     thumbnail: '',
     googleDriveLink: '',
     paymentMethod: 'UPI / WhatsApp Pay',
@@ -794,11 +801,15 @@ export default function AdminDashboard() {
       const matchSearch = 
         !searchTerm || 
         o.orderId.toLowerCase().includes(q) ||
+        (o.agency || '').toLowerCase().includes(q) ||
         (o.customer?.name || '').toLowerCase().includes(q) ||
         (o.customer?.email || '').toLowerCase().includes(q) ||
-        (o.customer?.phone || '').toLowerCase().includes(q);
+        (o.customer?.phone || '').toLowerCase().includes(q) ||
+        (o.items || []).some(it => (it.title || '').toLowerCase().includes(q));
 
       const matchStatus = orderStatusFilter === 'All' || o.orderStatus === orderStatusFilter;
+
+      const matchAgency = orderAgencyFilter === 'All' || (o.agency || 'Dizozet Store (Direct)') === orderAgencyFilter;
 
       let matchDate = true;
       if (orderDateRange !== 'all') {
@@ -809,14 +820,78 @@ export default function AdminDashboard() {
         else if (orderDateRange === 'month') matchDate = (now - orderDate) <= 30 * 86400000;
       }
 
-      return matchSearch && matchStatus && matchDate;
+      return matchSearch && matchStatus && matchDate && matchAgency;
     });
-  }, [orders, searchTerm, orderStatusFilter, orderDateRange]);
+  }, [orders, searchTerm, orderStatusFilter, orderDateRange, orderAgencyFilter]);
 
-  const totalSalesRevenue = filteredOrders.reduce((sum, o) => sum + (o.total || 0), 0);
+  // Combined Totals (All Dizozet + Partner Agencies together)
+  const totalSalesRevenue = filteredOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+  const totalCostIncurred = filteredOrders.reduce((sum, o) => {
+    const c = Number(o.cost) || (o.items || []).reduce((subC, it) => subC + (Number(it.cost) || 0), 0) || 0;
+    return sum + c;
+  }, 0);
+  const totalNetProfit = totalSalesRevenue - totalCostIncurred;
+  const overallProfitMargin = totalSalesRevenue > 0 ? Math.round((totalNetProfit / totalSalesRevenue) * 100) : 100;
   const totalOrdersCount = filteredOrders.length;
   const avgOrderValue = totalOrdersCount > 0 ? Math.round(totalSalesRevenue / totalOrdersCount) : 0;
   const deliveredOrdersCount = filteredOrders.filter(o => o.orderStatus === 'Delivered').length;
+
+  // Agency Specific Aggregations
+  const defaultAgencyOptions = [
+    'Dizozet Store (Direct)',
+    'Apex Media Agency',
+    'Viral Vision Studio',
+    'Creator Pulse Agency'
+  ];
+
+  const allKnownAgencies = useMemo(() => {
+    const set = new Set(defaultAgencyOptions);
+    orders.forEach(o => {
+      if (o.agency && o.agency.trim()) set.add(o.agency.trim());
+    });
+    return Array.from(set);
+  }, [orders]);
+
+  const agencyOrdersList = useMemo(() => {
+    return orders.filter(o => o.agency && o.agency !== 'Dizozet Store (Direct)');
+  }, [orders]);
+
+  const agencyTotalRevenue = agencyOrdersList.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+  const agencyTotalCost = agencyOrdersList.reduce((sum, o) => {
+    const c = Number(o.cost) || (o.items || []).reduce((subC, it) => subC + (Number(it.cost) || 0), 0) || 0;
+    return sum + c;
+  }, 0);
+  const agencyTotalProfit = agencyTotalRevenue - agencyTotalCost;
+
+  // Agency Breakdown Matrix
+  const agencyPerformance = useMemo(() => {
+    const map = {};
+    filteredOrders.forEach(o => {
+      const agName = o.agency || 'Dizozet Store (Direct)';
+      if (!map[agName]) {
+        map[agName] = {
+          name: agName,
+          revenue: 0,
+          cost: 0,
+          profit: 0,
+          ordersCount: 0,
+          productsSold: {}
+        };
+      }
+      const rev = Number(o.total) || 0;
+      const cst = Number(o.cost) || (o.items || []).reduce((subC, it) => subC + (Number(it.cost) || 0), 0) || 0;
+      const pft = rev - cst;
+      map[agName].revenue += rev;
+      map[agName].cost += cst;
+      map[agName].profit += pft;
+      map[agName].ordersCount += 1;
+      (o.items || []).forEach(it => {
+        const pTitle = it.title || 'Product';
+        map[agName].productsSold[pTitle] = (map[agName].productsSold[pTitle] || 0) + (it.quantity || 1);
+      });
+    });
+    return Object.values(map).sort((a, b) => b.revenue - a.revenue);
+  }, [filteredOrders]);
 
   const subscriptionsRevenue = filteredOrders.reduce((sum, o) => {
     const subItems = (o.items || []).filter(i => i.type === 'subscription');
@@ -844,35 +919,42 @@ export default function AdminDashboard() {
   const activePeriodUnits = activeMonthProductsList.reduce((sum, p) => sum + (p.unitsSold || 0), 0);
   const topProductThisPeriod = activeMonthProductsList.length > 0 ? activeMonthProductsList[0] : null;
 
-  // Export Sales Report CSV
+  // Export Sales Report CSV (With Agency, Cost & Profit)
   const handleExportSalesCSV = () => {
-    const headers = ['Order ID', 'Date', 'Customer Name', 'Phone', 'Email', 'City', 'Items', 'Subtotal', 'Discount', 'Total', 'Payment Method', 'Payment Status', 'Order Status', 'Transaction ID'];
-    const rows = filteredOrders.map(o => [
-      `"${o.orderId}"`,
-      `"${new Date(o.date).toLocaleString()}"`,
-      `"${(o.customer?.name || '').replace(/"/g, '""')}"`,
-      `"${(o.customer?.phone || '').replace(/"/g, '""')}"`,
-      `"${(o.customer?.email || '').replace(/"/g, '""')}"`,
-      `"${(o.customer?.city || '').replace(/"/g, '""')}"`,
-      `"${(o.items || []).map(i => i.title).join(' | ').replace(/"/g, '""')}"`,
-      o.subtotal || o.total || 0,
-      o.discount || 0,
-      o.total || 0,
-      `"${o.paymentMethod || 'UPI'}"`,
-      `"${o.paymentStatus || 'Paid'}"`,
-      `"${o.orderStatus || 'Delivered'}"`,
-      `"${o.transactionId || ''}"`
-    ]);
+    const headers = ['Order ID', 'Date', 'Agency / Channel', 'Customer Name', 'Phone', 'Email', 'City', 'Product Sold', 'Selling Price (Total)', 'Cost Incurred', 'Net Profit', 'Payment Method', 'Payment Status', 'Order Status', 'Notes', 'Transaction ID'];
+    const rows = filteredOrders.map(o => {
+      const orderCost = Number(o.cost) || (o.items || []).reduce((subC, it) => subC + (Number(it.cost) || 0), 0) || 0;
+      const orderTotal = Number(o.total) || 0;
+      const orderProfit = orderTotal - orderCost;
+      return [
+        `"${o.orderId}"`,
+        `"${new Date(o.date).toLocaleString()}"`,
+        `"${(o.agency || 'Dizozet Store (Direct)').replace(/"/g, '""')}"`,
+        `"${(o.customer?.name || '').replace(/"/g, '""')}"`,
+        `"${(o.customer?.phone || '').replace(/"/g, '""')}"`,
+        `"${(o.customer?.email || '').replace(/"/g, '""')}"`,
+        `"${(o.customer?.city || '').replace(/"/g, '""')}"`,
+        `"${(o.items || []).map(i => i.title).join(' | ').replace(/"/g, '""')}"`,
+        orderTotal,
+        orderCost,
+        orderProfit,
+        `"${(o.paymentMethod || 'UPI').replace(/"/g, '""')}"`,
+        `"${(o.paymentStatus || 'Paid').replace(/"/g, '""')}"`,
+        `"${(o.orderStatus || 'Delivered').replace(/"/g, '""')}"`,
+        `"${(o.notes || '').replace(/"/g, '""')}"`,
+        `"${(o.transactionId || '').replace(/"/g, '""')}"`
+      ];
+    });
 
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Dizozet_Sales_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `Dizozet_Agency_Sales_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    showNotification('Sales CSV Report generated & downloaded!');
+    showNotification('Complete Sales CSV Report generated with Agency, Cost & Profit!');
   };
 
   // Full Store JSON Backup
@@ -1097,7 +1179,7 @@ export default function AdminDashboard() {
     showNotification('Store branding, settings & banner saved successfully!');
   };
 
-  // Manual Order Save
+  // Manual Order Save (with Agency, Cost & Profit)
   const handleSaveManualOrder = (e) => {
     e.preventDefault();
     if (!manualOrderForm.itemTitle.trim()) {
@@ -1106,11 +1188,18 @@ export default function AdminDashboard() {
     }
 
     const saleDate = manualOrderForm.orderDate ? new Date(manualOrderForm.orderDate).toISOString() : new Date().toISOString();
-    const orderTotal = Number(manualOrderForm.itemPrice) || 99;
+    const orderTotal = Number(manualOrderForm.itemPrice) || 0;
+    const orderCost = Number(manualOrderForm.itemCost) || 0;
+    const orderProfit = orderTotal - orderCost;
+    const agencyName = (manualOrderForm.agency || '').trim() || 'Dizozet Store (Direct)';
 
     const newOrd = {
       orderId: 'ORD-' + Math.floor(10000 + Math.random() * 90000),
       date: saleDate,
+      agency: agencyName,
+      cost: orderCost,
+      profit: orderProfit,
+      notes: manualOrderForm.notes || '',
       customer: {
         name: manualOrderForm.customerName || 'Customer',
         email: manualOrderForm.customerEmail || 'customer@gmail.com',
@@ -1124,6 +1213,8 @@ export default function AdminDashboard() {
           title: manualOrderForm.itemTitle || '222K+ Viral Reels Bundle Pack',
           type: manualOrderForm.itemType || 'reels-bundle',
           price: orderTotal,
+          cost: orderCost,
+          profit: orderProfit,
           quantity: 1,
           thumbnail: manualOrderForm.thumbnail || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80',
           googleDriveLink: manualOrderForm.googleDriveLink || 'https://drive.google.com',
@@ -1140,7 +1231,7 @@ export default function AdminDashboard() {
     };
 
     addManualOrder(newOrd);
-    showNotification(`Manual order ${newOrd.orderId} created for date ${new Date(saleDate).toLocaleDateString()}!`);
+    showNotification(`Sale recorded for ${agencyName} (₹${orderTotal})! Net Profit: ₹${orderProfit}`);
     setIsManualOrderModalOpen(false);
     setIsProductPickerOpen(false);
   };
@@ -1240,6 +1331,7 @@ export default function AdminDashboard() {
   const navTabs = [
     { id: 'overview', label: 'Analytics & KPIs', icon: LayoutDashboard },
     { id: 'orders', label: `Orders & Dispatch (${orders.length})`, icon: ShoppingCart },
+    { id: 'agencies', label: `Agency Sales (${agencyOrdersList.length})`, icon: Briefcase },
     { id: 'reels', label: `Reels Bundles (${reelsBundles.length})`, icon: Film },
     { id: 'digital', label: `Digital Products (${digitalProducts.length})`, icon: Download },
     { id: 'plans', label: 'All-in-One Mega Pass', icon: Sparkles },
@@ -1667,53 +1759,67 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* 4 Main KPI Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* 5 Main Combined KPI Cards (Unified Totals Across All Channels & Agencies) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
                 
-                <div className={`p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard}`}>
+                {/* 1. Total Sales (Combined Grand Total) */}
+                <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard} border-emerald-500/30`}>
                   <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase">
-                    <span>Total Sales</span>
+                    <span className="text-emerald-400">Total Sales (Combined)</span>
                     <DollarSign className="w-4 h-4 text-emerald-400" />
                   </div>
-                  <div className="text-3xl font-black text-emerald-400">
+                  <div className="text-2xl sm:text-3xl font-black text-emerald-400">
                     {storeConfig.currencySymbol}{totalSalesRevenue.toLocaleString()}
                   </div>
-                  <p className={`text-[11px] ${textMuted}`}>Gross revenue across all orders</p>
+                  <p className={`text-[10px] sm:text-[11px] ${textMuted}`}>Dizozet + Partner Agencies</p>
                 </div>
 
-                <div className={`p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard}`}>
+                {/* 2. Total Net Profit */}
+                <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard} border-cyan-500/30`}>
+                  <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase">
+                    <span className="text-cyan-400">Net Profit (Munafa)</span>
+                    <TrendingUp className="w-4 h-4 text-cyan-400" />
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-cyan-400">
+                    +{storeConfig.currencySymbol}{totalNetProfit.toLocaleString()}
+                  </div>
+                  <p className={`text-[10px] sm:text-[11px] ${textMuted}`}>{overallProfitMargin}% overall profit margin</p>
+                </div>
+
+                {/* 3. Total Cost Incurred */}
+                <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard} border-rose-500/30`}>
+                  <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase">
+                    <span className="text-rose-400">Total Cost (Laagat)</span>
+                    <Tag className="w-4 h-4 text-rose-400" />
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-rose-400">
+                    {storeConfig.currencySymbol}{totalCostIncurred.toLocaleString()}
+                  </div>
+                  <p className={`text-[10px] sm:text-[11px] ${textMuted}`}>Ad spend & product expenses</p>
+                </div>
+
+                {/* 4. Total Orders */}
+                <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard}`}>
                   <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase">
                     <span>Total Orders</span>
                     <ShoppingCart className="w-4 h-4 text-teal-400" />
                   </div>
-                  <div className="text-3xl font-black">
+                  <div className="text-2xl sm:text-3xl font-black">
                     {totalOrdersCount}
                   </div>
-                  <p className={`text-[11px] ${textMuted}`}>{deliveredOrdersCount} marked as Delivered</p>
+                  <p className={`text-[10px] sm:text-[11px] ${textMuted}`}>{deliveredOrdersCount} marked as Delivered</p>
                 </div>
 
-                <div className={`p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard}`}>
+                {/* 5. Avg Ticket (AOV) */}
+                <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard}`}>
                   <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase">
                     <span>Avg Ticket (AOV)</span>
-                    <TrendingUp className="w-4 h-4 text-blue-400" />
-                  </div>
-                  <div className="text-3xl font-black">
-                    {storeConfig.currencySymbol}{avgOrderValue}
-                  </div>
-                  <p className={`text-[11px] ${textMuted}`}>Average spend per transaction</p>
-                </div>
-
-                <div className={`p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard}`}>
-                  <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase">
-                    <span>Active Catalog</span>
                     <Layers className="w-4 h-4 text-purple-400" />
                   </div>
-                  <div className="text-3xl font-black text-teal-400">
-                    {reelsBundles.length + digitalProducts.length}
+                  <div className="text-2xl sm:text-3xl font-black text-purple-400">
+                    {storeConfig.currencySymbol}{avgOrderValue}
                   </div>
-                  <p className={`text-[11px] ${textMuted}`}>
-                    {reelsBundles.length} Reels Bundles, {digitalProducts.length} Digital Products
-                  </p>
+                  <p className={`text-[10px] sm:text-[11px] ${textMuted}`}>Average spend per transaction</p>
                 </div>
 
               </div>
@@ -2217,6 +2323,119 @@ export default function AdminDashboard() {
                 )}
               </div>
 
+              {/* Multi-Agency & Partner Breakdown Matrix */}
+              <div className={`p-4 sm:p-7 rounded-3xl border shadow-lg space-y-4 sm:space-y-5 ${bgCard} border-teal-500/20`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/30">
+                      <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <h3 className="font-black text-xs sm:text-sm uppercase tracking-wide text-white">
+                          Multi-Agency & Partner Performance
+                        </h3>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-500/15 text-teal-400 border border-teal-500/30">
+                          {agencyPerformance.length} Channels Active
+                        </span>
+                      </div>
+                      <p className={`text-[11px] sm:text-xs ${textMuted} mt-0.5`}>
+                        Track independent agency sales, product selling prices, incurred costs (laagat), and net profits (munafa).
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        setManualOrderForm(prev => ({ ...prev, agency: 'Apex Media Agency' }));
+                        setIsManualOrderModalOpen(true);
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 text-xs font-black transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer hover:scale-105"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>+ Add Agency Sale</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActiveTab('agencies')}
+                      className="px-3 py-2 rounded-xl border border-slate-700 hover:border-teal-400 text-slate-300 hover:text-white text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Agency Hub →</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-2xl border border-slate-800">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className={`border-b border-slate-800 text-[11px] font-black uppercase text-slate-400 ${isDark ? 'bg-slate-900/80' : 'bg-slate-100'}`}>
+                        <th className="py-3 px-4">Agency / Channel</th>
+                        <th className="py-3 px-4 text-center">Deals</th>
+                        <th className="py-3 px-4 text-right">Selling Total (Bika)</th>
+                        <th className="py-3 px-4 text-right">Cost (Laagat)</th>
+                        <th className="py-3 px-4 text-right">Net Profit (Munafa)</th>
+                        <th className="py-3 px-4 text-center">Margin</th>
+                        <th className="py-3 px-4">Sales Share</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60 font-medium">
+                      {agencyPerformance.map((ag) => {
+                        const share = totalSalesRevenue > 0 ? Math.round((ag.revenue / totalSalesRevenue) * 100) : 0;
+                        const margin = ag.revenue > 0 ? Math.round((ag.profit / ag.revenue) * 100) : 100;
+                        const isDirect = ag.name === 'Dizozet Store (Direct)';
+                        return (
+                          <tr key={ag.name} className="hover:bg-slate-800/30 transition-colors">
+                            <td className="py-3.5 px-4 font-bold text-white flex items-center gap-2">
+                              {isDirect ? (
+                                <span className="p-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                                  <Zap className="w-3.5 h-3.5" />
+                                </span>
+                              ) : (
+                                <span className="p-1 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/30">
+                                  <Building2 className="w-3.5 h-3.5" />
+                                </span>
+                              )}
+                              <span>{ag.name}</span>
+                            </td>
+                            <td className="py-3.5 px-4 text-center font-bold text-slate-300">
+                              {ag.ordersCount}
+                            </td>
+                            <td className="py-3.5 px-4 text-right font-black text-emerald-400">
+                              {storeConfig.currencySymbol}{ag.revenue.toLocaleString()}
+                            </td>
+                            <td className="py-3.5 px-4 text-right font-bold text-rose-400">
+                              {storeConfig.currencySymbol}{ag.cost.toLocaleString()}
+                            </td>
+                            <td className="py-3.5 px-4 text-right font-black text-cyan-400">
+                              +{storeConfig.currencySymbol}{ag.profit.toLocaleString()}
+                            </td>
+                            <td className="py-3.5 px-4 text-center">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                                margin >= 70 ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                              }`}>
+                                {margin}%
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center gap-2">
+                                <div className="w-20 sm:w-28 h-2 rounded-full bg-slate-800 overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full ${isDirect ? 'bg-amber-400' : 'bg-teal-400'}`}
+                                    style={{ width: `${Math.max(4, share)}%` }}
+                                  />
+                                </div>
+                                <span className="text-[10px] font-bold text-slate-400">{share}%</span>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
             </div>
           )}
 
@@ -2242,8 +2461,22 @@ export default function AdminDashboard() {
                     />
                   </div>
 
-                  {/* Status & Date Filter grid on mobile */}
-                  <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
+                  {/* Status, Date & Agency Filters grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:w-auto">
+                    {/* Agency Filter */}
+                    <select
+                      value={orderAgencyFilter}
+                      onChange={(e) => setOrderAgencyFilter(e.target.value)}
+                      className={`w-full px-3 py-2 text-xs rounded-xl border font-bold focus:outline-none ${inputBg}`}
+                    >
+                      <option value="All">All Channels & Agencies</option>
+                      {allKnownAgencies.map((ag) => (
+                        <option key={ag} value={ag}>
+                          {ag === 'Dizozet Store (Direct)' ? '⚡ ' : '🏢 '} {ag}
+                        </option>
+                      ))}
+                    </select>
+
                     {/* Status Filter */}
                     <select
                       value={orderStatusFilter}
@@ -2283,7 +2516,7 @@ export default function AdminDashboard() {
 
                   <button
                     onClick={() => setIsManualOrderModalOpen(true)}
-                    className="px-3 sm:px-3.5 py-2 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 text-xs font-black rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                    className="px-3 sm:px-3.5 py-2 bg-gradient-to-r from-teal-500 to-emerald-600 text-slate-950 text-xs font-black rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
                   >
                     <Plus className="w-4 h-4 shrink-0" />
                     <span className="truncate">+ Create Order</span>
@@ -2299,9 +2532,10 @@ export default function AdminDashboard() {
                       <tr>
                         <th className="p-4">Order ID & Date</th>
                         <th className="p-4">Customer Details</th>
-                        <th className="p-4">Items Summary</th>
-                        <th className="p-4">Amount Paid</th>
-                        <th className="p-4">Payment</th>
+                        <th className="p-4">Agency / Channel</th>
+                        <th className="p-4">Product Bought</th>
+                        <th className="p-4">Sale Price (Bika)</th>
+                        <th className="p-4">Cost & Profit</th>
                         <th className="p-4">Order Status</th>
                         <th className="p-4 text-right">Actions</th>
                       </tr>
@@ -2309,7 +2543,7 @@ export default function AdminDashboard() {
                     <tbody className={`divide-y ${isDark ? 'divide-slate-800/80 text-slate-300' : 'divide-slate-100 text-slate-700'}`}>
                       {filteredOrders.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="p-12 text-center text-slate-500 font-medium">
+                          <td colSpan={8} className="p-12 text-center text-slate-500 font-medium">
                             No orders found matching the filter criteria.
                           </td>
                         </tr>
@@ -2330,6 +2564,25 @@ export default function AdminDashboard() {
                               <div className={`text-[10px] ${textMuted}`}>{ord.customer?.email}</div>
                             </td>
 
+                            <td className="p-4 whitespace-nowrap">
+                              {ord.agency && ord.agency !== 'Dizozet Store (Direct)' ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-400 border border-teal-500/30 font-bold text-[10px]">
+                                  <Building2 className="w-3 h-3" />
+                                  <span>{ord.agency}</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold text-[10px]">
+                                  <Zap className="w-3 h-3" />
+                                  <span>Dizozet Direct</span>
+                                </span>
+                              )}
+                              {ord.notes && (
+                                <div className={`text-[10px] ${textMuted} truncate max-w-[130px] mt-0.5`} title={ord.notes}>
+                                  📝 {ord.notes}
+                                </div>
+                              )}
+                            </td>
+
                             <td className="p-4 max-w-xs">
                               <div className="font-semibold line-clamp-2">
                                 {(ord.items || []).map(i => `${i.title} (${i.planName || 'x' + (i.quantity || 1)})`).join(', ')}
@@ -2339,7 +2592,7 @@ export default function AdminDashboard() {
                               </div>
                             </td>
 
-                            <td className="p-4 whitespace-nowrap font-black text-sm">
+                            <td className="p-4 whitespace-nowrap font-black text-sm text-emerald-400">
                               {storeConfig.currencySymbol}{ord.total}
                               {ord.discount > 0 && (
                                 <span className="text-[10px] text-emerald-400 font-bold block">
@@ -2349,10 +2602,12 @@ export default function AdminDashboard() {
                             </td>
 
                             <td className="p-4 whitespace-nowrap">
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-extrabold border border-emerald-500/30">
-                                {ord.paymentStatus || 'Paid'}
-                              </span>
-                              <div className={`text-[10px] ${textMuted} mt-1`}>{ord.paymentMethod}</div>
+                              <div className="font-bold text-xs text-cyan-400">
+                                +₹{((ord.total || 0) - (Number(ord.cost) || 0)).toLocaleString()}
+                              </div>
+                              <div className="text-[10px] text-rose-400 font-semibold mt-0.5">
+                                Cost: ₹{(Number(ord.cost) || 0).toLocaleString()}
+                              </div>
                             </td>
 
                             <td className="p-4 whitespace-nowrap">
@@ -2374,6 +2629,7 @@ export default function AdminDashboard() {
                                 <option value="Pending">Pending</option>
                                 <option value="Cancelled">Cancelled</option>
                               </select>
+                              <div className={`text-[10px] ${textMuted} mt-1`}>{ord.paymentMethod}</div>
                             </td>
 
                             <td className="p-4 text-right whitespace-nowrap">
@@ -2438,6 +2694,333 @@ export default function AdminDashboard() {
 
                           </tr>
                         ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+          )}
+
+          {/* ==================================================== */}
+          {/* 2B. DEDICATED AGENCY & MULTI-CHANNEL SALES HUB       */}
+          {/* ==================================================== */}
+          {effectiveTab === 'agencies' && (
+            <div className="space-y-6">
+              
+              {/* Top Hub Banner & Header */}
+              <div className={`p-5 sm:p-7 rounded-3xl border shadow-lg ${bgCard} border-teal-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4`}>
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500/20 to-emerald-500/10 text-teal-400 flex items-center justify-center shrink-0 border border-teal-500/30 shadow-inner">
+                    <Briefcase className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-lg sm:text-xl font-black text-white">Agency & Partner Sales Hub</h2>
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-teal-500/15 text-teal-400 border border-teal-500/30">
+                        Multi-Agency Pro
+                      </span>
+                    </div>
+                    <p className={`text-xs ${textMuted} mt-0.5 max-w-xl`}>
+                      Track external agency deals, product sales amounts, ad/production costs (laagat), and net profits (munafa) all rolled up into your master ledger.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                  <button
+                    onClick={handleExportSalesCSV}
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-700 hover:border-slate-500 text-slate-300 text-xs font-bold transition-all flex items-center gap-1.5"
+                  >
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+                    <span>Export CSV</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setManualOrderForm(prev => ({ ...prev, agency: 'Apex Media Agency' }));
+                      setIsManualOrderModalOpen(true);
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-400 hover:to-emerald-500 text-slate-950 font-black text-xs transition-all flex items-center gap-1.5 shadow-lg shadow-teal-500/20 active:scale-95 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ Add Agency Sale</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 4 Agency KPI Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className={`p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard} border-teal-500/20`}>
+                  <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase">
+                    <span className="text-teal-400">Total Agency Sales</span>
+                    <DollarSign className="w-4 h-4 text-teal-400" />
+                  </div>
+                  <div className="text-3xl font-black text-teal-400">
+                    {storeConfig.currencySymbol}{agencyTotalRevenue.toLocaleString()}
+                  </div>
+                  <p className={`text-[11px] ${textMuted}`}>Across {agencyOrdersList.length} agency deals</p>
+                </div>
+
+                <div className={`p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard} border-cyan-500/20`}>
+                  <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase">
+                    <span className="text-cyan-400">Agency Net Profit</span>
+                    <TrendingUp className="w-4 h-4 text-cyan-400" />
+                  </div>
+                  <div className="text-3xl font-black text-cyan-400">
+                    +{storeConfig.currencySymbol}{agencyTotalProfit.toLocaleString()}
+                  </div>
+                  <p className={`text-[11px] ${textMuted}`}>
+                    {agencyTotalRevenue > 0 ? Math.round((agencyTotalProfit / agencyTotalRevenue) * 100) : 100}% agency margin
+                  </p>
+                </div>
+
+                <div className={`p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard} border-rose-500/20`}>
+                  <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase">
+                    <span className="text-rose-400">Agency Costs (Laagat)</span>
+                    <Tag className="w-4 h-4 text-rose-400" />
+                  </div>
+                  <div className="text-3xl font-black text-rose-400">
+                    {storeConfig.currencySymbol}{agencyTotalCost.toLocaleString()}
+                  </div>
+                  <p className={`text-[11px] ${textMuted}`}>Ad spend & client fulfillment</p>
+                </div>
+
+                <div className={`p-5 rounded-3xl border shadow-sm space-y-1 ${bgCard} border-amber-500/20`}>
+                  <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase">
+                    <span className="text-amber-400">Partner Agencies</span>
+                    <Building2 className="w-4 h-4 text-amber-400" />
+                  </div>
+                  <div className="text-3xl font-black text-amber-400">
+                    {allKnownAgencies.filter(a => a !== 'Dizozet Store (Direct)').length}
+                  </div>
+                  <p className={`text-[11px] ${textMuted}`}>External channels connected</p>
+                </div>
+              </div>
+
+              {/* Agency Breakdown Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {agencyPerformance.map((ag) => {
+                  const isDirect = ag.name === 'Dizozet Store (Direct)';
+                  const margin = ag.revenue > 0 ? Math.round((ag.profit / ag.revenue) * 100) : 100;
+                  return (
+                    <div key={ag.name} className={`p-5 rounded-3xl border space-y-3.5 shadow-sm transition-all ${bgCard} ${isDirect ? 'border-amber-500/30' : 'border-teal-500/30'}`}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className={`p-1.5 rounded-xl ${isDirect ? 'bg-amber-500/10 text-amber-400' : 'bg-teal-500/10 text-teal-400'}`}>
+                            {isDirect ? <Zap className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
+                          </span>
+                          <div>
+                            <h4 className="font-black text-sm text-white">{ag.name}</h4>
+                            <span className="text-[10px] text-slate-400 font-bold">{ag.ordersCount} deals recorded</span>
+                          </div>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                          margin >= 70 ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                        }`}>
+                          {margin}% margin
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 p-3 rounded-2xl bg-slate-900/60 border border-slate-800 text-center">
+                        <div>
+                          <div className="text-[9px] font-bold text-slate-400 uppercase">Revenue</div>
+                          <div className="text-xs font-black text-emerald-400 mt-0.5">₹{ag.revenue.toLocaleString()}</div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] font-bold text-slate-400 uppercase">Cost</div>
+                          <div className="text-xs font-black text-rose-400 mt-0.5">₹{ag.cost.toLocaleString()}</div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] font-bold text-slate-400 uppercase">Profit</div>
+                          <div className="text-xs font-black text-cyan-400 mt-0.5">+₹{ag.profit.toLocaleString()}</div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">Top Selling Products:</div>
+                        <div className="space-y-1">
+                          {Object.entries(ag.productsSold || {}).slice(0, 3).map(([pName, count]) => (
+                            <div key={pName} className="flex items-center justify-between text-[11px] text-slate-300 font-medium">
+                              <span className="truncate pr-2">• {pName}</span>
+                              <span className="text-teal-400 font-bold shrink-0">{count}x</span>
+                            </div>
+                          ))}
+                          {Object.keys(ag.productsSold || {}).length === 0 && (
+                            <span className="text-[10px] text-slate-500">No products recorded yet</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          setManualOrderForm(prev => ({ ...prev, agency: ag.name }));
+                          setIsManualOrderModalOpen(true);
+                        }}
+                        className="w-full py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-teal-400 hover:text-teal-300 font-bold text-xs border border-slate-700 transition-all flex items-center justify-center gap-1.5"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Sale for {ag.name}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Agency Orders Table */}
+              <div className={`rounded-3xl border shadow-sm overflow-hidden ${bgCard}`}>
+                <div className="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-black text-sm uppercase text-white flex items-center gap-2">
+                      <Briefcase className="w-4 h-4 text-teal-400" />
+                      <span>All Agency Deals & Sales Ledger</span>
+                    </h3>
+                    <p className={`text-xs ${textMuted} mt-0.5`}>
+                      Showing all deals with cost incurred (laagat) vs amount sold (bika) and net profit (munafa).
+                    </p>
+                  </div>
+
+                  {/* Filter by Agency within this tab */}
+                  <select
+                    value={orderAgencyFilter}
+                    onChange={(e) => setOrderAgencyFilter(e.target.value)}
+                    className={`px-3 py-1.5 text-xs rounded-xl border font-bold focus:outline-none ${inputBg}`}
+                  >
+                    <option value="All">All Channels ({orders.length})</option>
+                    {allKnownAgencies.map((ag) => (
+                      <option key={ag} value={ag}>
+                        {ag === 'Dizozet Store (Direct)' ? '⚡ ' : '🏢 '} {ag}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className={`font-black uppercase border-b ${isDark ? 'bg-[#0f172a] text-slate-300 border-slate-800' : 'bg-slate-50 text-slate-700 border-slate-200'}`}>
+                      <tr>
+                        <th className="p-4">Order ID & Date</th>
+                        <th className="p-4">Agency / Channel</th>
+                        <th className="p-4">Client Details</th>
+                        <th className="p-4">Product Bought</th>
+                        <th className="p-4">Sale Price (Bika)</th>
+                        <th className="p-4">Cost (Laagat)</th>
+                        <th className="p-4">Net Profit (Munafa)</th>
+                        <th className="p-4">Status</th>
+                        <th className="p-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className={`divide-y ${isDark ? 'divide-slate-800/80 text-slate-300' : 'divide-slate-100 text-slate-700'}`}>
+                      {filteredOrders.length === 0 ? (
+                        <tr>
+                          <td colSpan={9} className="p-12 text-center text-slate-500 font-medium">
+                            No agency sales found matching the current filter.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredOrders.map((ord) => {
+                          const orderCost = Number(ord.cost) || 0;
+                          const orderProfit = (ord.total || 0) - orderCost;
+                          return (
+                            <tr key={ord.orderId} className={hoverRow}>
+                              <td className="p-4 whitespace-nowrap">
+                                <div className="font-mono font-black text-teal-400">{ord.orderId}</div>
+                                <div className={`text-[11px] ${textMuted}`}>
+                                  {new Date(ord.date).toLocaleDateString()} {new Date(ord.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                </div>
+                              </td>
+
+                              <td className="p-4 whitespace-nowrap">
+                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold ${
+                                  ord.agency && ord.agency !== 'Dizozet Store (Direct)' 
+                                    ? 'bg-teal-500/15 text-teal-400 border border-teal-500/30' 
+                                    : 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                                }`}>
+                                  {ord.agency && ord.agency !== 'Dizozet Store (Direct)' ? <Building2 className="w-3 h-3" /> : <Zap className="w-3 h-3" />}
+                                  <span>{ord.agency || 'Dizozet Direct'}</span>
+                                </span>
+                                {ord.notes && (
+                                  <div className={`text-[10px] ${textMuted} truncate max-w-[130px] mt-0.5`} title={ord.notes}>
+                                    📝 {ord.notes}
+                                  </div>
+                                )}
+                              </td>
+
+                              <td className="p-4">
+                                <div className="font-bold text-white">{ord.customer?.name || 'Client'}</div>
+                                <div className="text-[11px] font-mono text-slate-400">{ord.customer?.phone}</div>
+                                <div className={`text-[10px] ${textMuted}`}>{ord.customer?.city || 'India'}</div>
+                              </td>
+
+                              <td className="p-4 max-w-xs">
+                                <div className="font-semibold line-clamp-2 text-slate-200">
+                                  {(ord.items || []).map(i => i.title).join(', ')}
+                                </div>
+                                <div className="text-[10px] text-teal-400 font-bold mt-0.5">
+                                  {ord.items?.length || 1} product item(s)
+                                </div>
+                              </td>
+
+                              <td className="p-4 whitespace-nowrap font-black text-sm text-emerald-400">
+                                ₹{ord.total}
+                              </td>
+
+                              <td className="p-4 whitespace-nowrap font-bold text-sm text-rose-400">
+                                ₹{orderCost}
+                              </td>
+
+                              <td className="p-4 whitespace-nowrap font-black text-sm text-cyan-400">
+                                +₹{orderProfit}
+                              </td>
+
+                              <td className="p-4 whitespace-nowrap">
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-extrabold border border-emerald-500/30">
+                                  {ord.orderStatus || 'Delivered'}
+                                </span>
+                              </td>
+
+                              <td className="p-4 text-right whitespace-nowrap">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {ord.customer?.phone && (
+                                    <a
+                                      href={`https://wa.me/${ord.customer.phone.replace(/[^0-9]/g, '')}?text=Hi%20${encodeURIComponent(ord.customer.name || '')}%2C%20thank%20you%20for%20your%20order%20with%20${encodeURIComponent(ord.agency || 'Dizozet')}!`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-colors"
+                                      title="WhatsApp Client"
+                                    >
+                                      <MessageCircle className="w-4 h-4" />
+                                    </a>
+                                  )}
+
+                                  <button
+                                    onClick={() => setSelectedOrderDetails(ord)}
+                                    className={`p-1.5 rounded-lg transition-colors ${
+                                      isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                    }`}
+                                    title="View Details"
+                                  >
+                                    <Eye className="w-4 h-4" />
+                                  </button>
+
+                                  <button
+                                    onClick={() => {
+                                      if (window.confirm(`Delete sale ${ord.orderId}?`)) {
+                                        deleteOrder(ord.orderId);
+                                        showNotification('Order removed.');
+                                      }
+                                    }}
+                                    className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors"
+                                    title="Delete Sale"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
                       )}
                     </tbody>
                   </table>
@@ -5023,12 +5606,23 @@ export default function AdminDashboard() {
             </div>
 
             <div className={`p-4 rounded-2xl border space-y-2 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-              <h4 className="font-black text-xs uppercase text-teal-400">Customer Information</h4>
+              <div className="flex items-center justify-between pb-1 border-b border-slate-800">
+                <h4 className="font-black text-xs uppercase text-teal-400">Channel & Customer Info</h4>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/15 text-teal-400 border border-teal-500/30">
+                  <Building2 className="w-3 h-3" />
+                  <span>{selectedOrderDetails.agency || 'Dizozet Store (Direct)'}</span>
+                </span>
+              </div>
               <div className="grid grid-cols-2 gap-2 font-medium">
-                <div>Name: <strong className="text-white">{selectedOrderDetails.customer?.name}</strong></div>
+                <div>Client: <strong className="text-white">{selectedOrderDetails.customer?.name}</strong></div>
                 <div>Phone: <strong className="text-white font-mono">{selectedOrderDetails.customer?.phone}</strong></div>
                 <div className="col-span-2">Email: <strong className="text-white">{selectedOrderDetails.customer?.email}</strong></div>
                 <div className="col-span-2">City/State: <strong className="text-white">{selectedOrderDetails.customer?.city || 'India'}</strong></div>
+                {selectedOrderDetails.notes && (
+                  <div className="col-span-2 text-slate-300 font-normal bg-slate-950 p-2 rounded-xl border border-slate-800">
+                    <strong className="text-amber-400">Notes:</strong> {selectedOrderDetails.notes}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -5076,9 +5670,25 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between font-black text-emerald-400 text-sm">
-              <span>Total Paid</span>
-              <span>{storeConfig.currencySymbol}{selectedOrderDetails.total}</span>
+            <div className="grid grid-cols-3 gap-2.5 p-3 rounded-2xl border border-slate-800 bg-slate-900/60 text-center">
+              <div>
+                <span className="text-[10px] font-bold text-slate-400 uppercase">Sale Price</span>
+                <div className="text-sm font-black text-emerald-400 mt-0.5">
+                  {storeConfig.currencySymbol}{selectedOrderDetails.total}
+                </div>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold text-slate-400 uppercase">Cost (Laagat)</span>
+                <div className="text-sm font-bold text-rose-400 mt-0.5">
+                  {storeConfig.currencySymbol}{selectedOrderDetails.cost || 0}
+                </div>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold text-slate-400 uppercase">Net Profit</span>
+                <div className="text-sm font-black text-cyan-400 mt-0.5">
+                  +{storeConfig.currencySymbol}{(selectedOrderDetails.total || 0) - (Number(selectedOrderDetails.cost) || 0)}
+                </div>
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-800">
@@ -5652,8 +6262,8 @@ export default function AdminDashboard() {
             
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <h3 className="font-black text-base flex items-center gap-2">
-                <ShoppingCart className="w-4 h-4 text-emerald-400" />
-                <span>+ Create Manual Customer Order</span>
+                <Briefcase className="w-4 h-4 text-teal-400" />
+                <span>+ Record Sale & Deal (Dizozet & Agencies)</span>
               </h3>
               <button
                 type="button"
@@ -5666,6 +6276,54 @@ export default function AdminDashboard() {
 
             <form onSubmit={handleSaveManualOrder} className="space-y-3.5">
               
+              {/* Sales Channel / Agency & Notes */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-slate-900/60 border border-teal-500/20">
+                <div>
+                  <label className="block font-extrabold uppercase mb-1 text-teal-400 flex items-center gap-1.5">
+                    <Briefcase className="w-3.5 h-3.5" />
+                    <span>Agency / Sales Channel</span>
+                  </label>
+                  <select
+                    value={defaultAgencyOptions.includes(manualOrderForm.agency) ? manualOrderForm.agency : 'custom'}
+                    onChange={(e) => {
+                      if (e.target.value === 'custom') {
+                        setManualOrderForm(prev => ({ ...prev, agency: '' }));
+                      } else {
+                        setManualOrderForm(prev => ({ ...prev, agency: e.target.value }));
+                      }
+                    }}
+                    className={`w-full px-3 py-2 rounded-xl border font-bold text-xs ${inputBg}`}
+                  >
+                    <option value="Dizozet Store (Direct)">⚡ Dizozet Store (Direct)</option>
+                    <option value="Apex Media Agency">🏢 Apex Media Agency</option>
+                    <option value="Viral Vision Studio">🏢 Viral Vision Studio</option>
+                    <option value="Creator Pulse Agency">🏢 Creator Pulse Agency</option>
+                    <option value="custom">✏️ + Enter Custom Agency Name...</option>
+                  </select>
+                  {!defaultAgencyOptions.includes(manualOrderForm.agency) && (
+                    <input
+                      type="text"
+                      required
+                      value={manualOrderForm.agency}
+                      onChange={(e) => setManualOrderForm(prev => ({ ...prev, agency: e.target.value }))}
+                      placeholder="Type custom Agency / Channel name..."
+                      className={`w-full mt-1.5 px-3 py-1.5 rounded-xl border font-bold text-xs text-teal-400 ${inputBg}`}
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <label className="block font-extrabold uppercase mb-1 text-slate-400">Deal / Campaign Notes</label>
+                  <input
+                    type="text"
+                    value={manualOrderForm.notes || ''}
+                    onChange={(e) => setManualOrderForm(prev => ({ ...prev, notes: e.target.value }))}
+                    placeholder="e.g. Q4 Instagram client deal, ad bundle..."
+                    className={`w-full px-3 py-2 rounded-xl border text-xs ${inputBg}`}
+                  />
+                </div>
+              </div>
+
               {/* Sale Date & Time */}
               <div>
                 <div className="flex items-center justify-between mb-1">
@@ -5869,30 +6527,65 @@ export default function AdminDashboard() {
                 )}
               </div>
 
-              {/* Price, Payment Method & Status */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* Selling Price, Cost Incurred & Live Net Profit */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-2xl bg-slate-900/60 border border-slate-800">
                 <div>
-                  <label className="block font-extrabold uppercase mb-1">Amount Paid (₹)</label>
+                  <label className="block font-extrabold uppercase mb-1 text-emerald-400">Selling Price (₹ Bika)</label>
                   <input
                     type="number"
                     required
+                    min="0"
                     value={manualOrderForm.itemPrice}
                     onChange={(e) => setManualOrderForm(prev => ({ ...prev, itemPrice: e.target.value }))}
                     className={`w-full px-3 py-2 rounded-xl border font-black text-sm text-emerald-400 ${inputBg}`}
+                    placeholder="e.g. 999"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-extrabold uppercase mb-1">Payment</label>
+                  <label className="block font-extrabold uppercase mb-1 text-rose-400">Cost Incurred (₹ Laagat)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={manualOrderForm.itemCost ?? 0}
+                    onChange={(e) => setManualOrderForm(prev => ({ ...prev, itemCost: e.target.value }))}
+                    className={`w-full px-3 py-2 rounded-xl border font-black text-sm text-rose-400 ${inputBg}`}
+                    placeholder="e.g. 150 (Ad / Vendor Cost)"
+                  />
+                  <span className="text-[10px] text-slate-400 block mt-0.5">Ad spend / vendor / ops cost</span>
+                </div>
+
+                <div>
+                  <label className="block font-extrabold uppercase mb-1 text-cyan-400">Net Profit (Munafa)</label>
+                  <div className={`w-full px-3 py-2 rounded-xl border font-black text-sm flex items-center justify-between ${
+                    (Number(manualOrderForm.itemPrice || 0) - Number(manualOrderForm.itemCost || 0)) >= 0
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                      : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                  }`}>
+                    <span>₹{(Number(manualOrderForm.itemPrice || 0) - Number(manualOrderForm.itemCost || 0)).toLocaleString()}</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-black/40">
+                      {Number(manualOrderForm.itemPrice) > 0 
+                        ? Math.round(((Number(manualOrderForm.itemPrice) - Number(manualOrderForm.itemCost || 0)) / Number(manualOrderForm.itemPrice)) * 100) + '% margin' 
+                        : '0%'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment Method & Order Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-extrabold uppercase mb-1">Payment Method</label>
                   <select
                     value={manualOrderForm.paymentMethod}
                     onChange={(e) => setManualOrderForm(prev => ({ ...prev, paymentMethod: e.target.value }))}
                     className={`w-full px-3 py-2 rounded-xl border font-semibold ${inputBg}`}
                   >
                     <option value="UPI / WhatsApp Pay">UPI / WhatsApp</option>
-                    <option value="Cashfree Gateway">Cashfree</option>
+                    <option value="Direct Bank Transfer">Bank Transfer (NEFT/IMPS)</option>
+                    <option value="Cash / Handover">Cash / Direct</option>
+                    <option value="Cashfree Gateway">Cashfree Gateway</option>
                     <option value="Card / Razorpay">Card / Razorpay</option>
-                    <option value="Direct Bank Transfer">Bank Transfer</option>
                   </select>
                 </div>
 
